@@ -15,6 +15,7 @@
       <nav aria-label="Workspace">
         <button class="active" data-tab="playback"><i>≋</i>Playback</button
         ><button data-tab="youtube"><i>▷</i>YouTube</button
+        ><button data-tab="surround"><i>◉</i>Surround</button
         ><button data-tab="sessions"><i>◎</i>Sessions</button>
       </nav>
       <div class="sidefoot">
@@ -55,6 +56,68 @@
         </div>
         <div id="sources" class="card"></div>
         <button id="permission" hidden>Allow media access</button>
+      </section>
+      <section id="surround" hidden>
+        <div class="sectionTitle">
+          <h2>Speaker placement</h2>
+          <span id="spStatus" class="pill">Off</span>
+        </div>
+        <div class="card formcard">
+          <p id="spHint">Join a Windows-hosted room to connect a speaker.</p>
+          <label for="spChannel">This device plays</label>
+          <div class="inputrow">
+            <select id="spChannel" aria-label="Speaker position"></select
+            ><button id="spConnect" class="primary">Connect speaker</button>
+          </div>
+          <label for="spTrim"
+            >Output timing <output id="spTrimValue">0 ms</output></label
+          >
+          <input
+            id="spTrim"
+            type="range"
+            min="-250"
+            max="250"
+            step="5"
+            value="0"
+          />
+          <p>
+            Move left if this speaker sounds late. Move right if it sounds
+            early.
+          </p>
+          <p id="spStats"></p>
+        </div>
+        <div id="cinemaHost" hidden>
+          <div class="sectionTitle">
+            <h2>VLC host</h2>
+            <span id="cinemaFormat"></span>
+          </div>
+          <div class="card formcard">
+            <p id="cinemaMap"></p>
+            <button id="cinemaTest">Test speaker positions</button>
+            <label for="cinemaDelay">Video and speaker buffer</label>
+            <div class="inputrow">
+              <select id="cinemaDelay">
+                <option value="500">500 ms</option>
+                <option value="1000" selected>1 second</option>
+                <option value="1800">1.8 seconds</option></select
+              ><button class="primary" id="cinemaOpen">Open media file</button>
+            </div>
+            <p id="cinemaFile">Choose a local video or audio file.</p>
+            <div class="videoControls">
+              <button id="cinemaPlay" class="primary" disabled>Play</button
+              ><button id="cinemaStop">Stop</button>
+              <input
+                type="range"
+                id="cinemaSeek"
+                aria-label="VLC playback position"
+                value="0"
+                max="0"
+                disabled
+              /><span id="cinemaTime">0:00</span>
+            </div>
+            <p id="cinemaInfo" role="status"></p>
+          </div>
+        </div>
       </section>
       <section id="sessions" hidden>
         <div class="sectionTitle">
@@ -131,6 +194,7 @@
     </dialog>
     <script src="coord.js"></script>
     <script src="video.js"></script>
+    <script src="surround.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

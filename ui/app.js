@@ -26,7 +26,12 @@ function request(line) {
   else if (state.role !== "joining") coordinator.input("self", line);
 }
 const player = new SharedPlayer(request, now);
+const surround = new SurroundOutput(post);
 function receive(data) {
+  if (data.type === "pcm") {
+    if (data.scope === state.scope) surround.block(data);
+    return;
+  }
   if (data.type === "state") {
     const changed =
       state.scope !== data.scope ||
@@ -34,6 +39,7 @@ function receive(data) {
     state = data;
     offset = data.clock - performance.now();
     if (changed) {
+      surround.flush();
       coordinator = new VideoRoom(now, publish);
       player.reset();
       if (tab === "youtube") player.enter();
@@ -67,6 +73,7 @@ function tabs(name) {
     playback: "Playback studio",
     youtube: "YouTube sync",
     sessions: "Sessions",
+    surround: "Surround studio",
   }[name];
   $("crumb").textContent = "WORKSPACE / " + name.toUpperCase();
   if (name === "youtube") player.enter();
@@ -96,6 +103,7 @@ function row(where, icon, title, hint, control) {
   where.append(r);
 }
 function render() {
+  surround.render(state);
   $("browse").hidden = state.role !== "local" || tab === "sessions";
   $("browse").textContent = state.rooms.length
     ? state.rooms.length + " nearby"

@@ -109,6 +109,16 @@ final class Room implements Closeable {
             while (n < 128 && data[n] != 0) n++;
             return new String(data, 0, n, StandardCharsets.US_ASCII);
         }
+        byte[] samples(int count) throws Exception {
+            if (count < 1 || count > 48000)
+                throw new IOException("Invalid audio block size");
+            byte[] data = new byte[count * 2], sig = new byte[32];
+            in.readFully(data);
+            in.readFully(sig);
+            if (!MessageDigest.isEqual(sig, tag(data, ++received, !host)))
+                throw new IOException("Invalid audio signature");
+            return data;
+        }
         void safe(String msg) {
             try {
                 send(msg);
@@ -199,7 +209,26 @@ final class Room implements Closeable {
             }
         }
     }
+    private String hostIp;
+    private int hostPort;
+    Wire connectSpeaker(int channel) throws Exception {
+        Socket s = new Socket();
+        try {
+            s.connect(new InetSocketAddress(hostIp, hostPort), 4500);
+            Wire wire = new Wire(s, key, false);
+            wire.pair();
+            wire.send("A " + channel);
+            if (!wire.receive().equals("A 1"))
+                throw new IOException("This host does not support surround playback.");
+            return wire;
+        } catch (Exception e) {
+            s.close();
+            throw e;
+        }
+    }
     void join(String ip, int port) {
+        hostIp = ip;
+        hostPort = port;
         run(() -> {
             ScheduledExecutorService ping = Executors.newSingleThreadScheduledExecutor();
             try (Socket s = new Socket()) {

@@ -72,11 +72,12 @@ sealed class Wire : IDisposable
     }
     byte[] Tag(byte[] data, long index, bool fromHost)
     {
-        using (var mac = new HMACSHA256(key)) return mac.ComputeHash(
-            context.Concat(new byte[] { (byte)(fromHost ? 1 : 0) })
-                .Concat(BitConverter.GetBytes(index))
-                .Concat(data)
-                .ToArray());
+        byte[] input = new byte[context.Length + 9 + data.Length];
+        Array.Copy(context, input, context.Length);
+        input[context.Length] = (byte)(fromHost ? 1 : 0);
+        Array.Copy(BitConverter.GetBytes(index), 0, input, context.Length + 1, 8);
+        Buffer.BlockCopy(data, 0, input, context.Length + 9, data.Length);
+        using (var mac = new HMACSHA256(key)) return mac.ComputeHash(input);
     }
     public void Send(string message)
     {
@@ -102,6 +103,28 @@ sealed class Wire : IDisposable
         if (mismatch != 0)
             throw new IOException("Invalid invite or message.");
         return Encoding.ASCII.GetString(data).TrimEnd('\0');
+    }
+    public void SendSamples(byte[] pcm)
+    {
+        if (pcm.Length > 96000)
+            throw new IOException("Audio block too large");
+        var tag = Tag(pcm, ++sent, host);
+        stream.Write(pcm, 0, pcm.Length);
+        stream.Write(tag, 0, tag.Length);
+    }
+    public byte[] ReceiveSamples(int count)
+    {
+        if (count < 1 || count > 48000)
+            throw new IOException("Invalid audio block size");
+        var data = Read(count * 2);
+        var signature = Read(32);
+        var expected = Tag(data, ++received, !host);
+        int difference = 0;
+        for (int i = 0; i < 32; i++)
+            difference |= signature[i] ^ expected[i];
+        if (difference != 0)
+            throw new IOException("Invalid audio signature");
+        return data;
     }
     public void Dispose()
     {
@@ -136,6 +159,32 @@ sealed class Room : IDisposable
     {
         get {
             return ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+    }
+    string hostAddress;
+    int hostPort;
+    public event Action<Wire, int> SpeakerStream;
+    public Wire ConnectSpeaker(int channel)
+    {
+        var tcp = new TcpClient();
+        try
+        {
+            var conn = tcp.BeginConnect(Hosting ? "127.0.0.1" : hostAddress, Hosting ? Port : hostPort,
+                                        null, null);
+            using (var wait = conn.AsyncWaitHandle) if (!wait.WaitOne(4500)) throw new IOException(
+                "Speaker connection timed out.");
+            tcp.EndConnect(conn);
+            var wire = new Wire(tcp, key, false);
+            wire.Pair();
+            wire.Send("A " + channel);
+            if (wire.Receive() != "A 1")
+                throw new IOException("This host does not support surround playback.");
+            return wire;
+        }
+        catch
+        {
+            tcp.Close();
+            throw;
         }
     }
     public event Action<string, string> VideoRequest;
@@ -255,6 +304,14 @@ sealed class Room : IDisposable
                 while (!stopped)
                 {
                     string msg = peer.Receive();
+                    int channel;
+                    if (!synced && msg.StartsWith("A ") && int.TryParse(msg.Substring(2), out channel) &&
+                        channel >= 0 && channel < 6 && SpeakerStream != null)
+                    {
+                        peer.Send("A 1");
+                        SpeakerStream(peer, channel);
+                        return;
+                    }
                     if (msg.StartsWith("T "))
                     {
                         lock (gate)
@@ -306,6 +363,8 @@ sealed class Room : IDisposable
     }
     public void Join(string address, int port)
     {
+        hostAddress = address;
+        hostPort = port;
         Run(() =>
             {
                 using (var tcp = new TcpClient())

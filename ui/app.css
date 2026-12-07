@@ -462,3 +462,45 @@ dialog p {
     padding: 17px;
   }
 }
+
+#surround .formcard {
+  padding: 18px;
+}
+#surround select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #c8c6d5;
+  background: white;
+}
+#surround .formcard p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #605c71;
+  margin: 6px 0 10px;
+}
+#spTrim {
+  width: 100%;
+  max-width: 440px;
+}
+#cinemaFormat {
+  font-size: 13px;
+  color: #655982;
+}
+@media (max-width: 480px) {
+  aside {
+    flex-wrap: wrap;
+  }
+  nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  nav button {
+    flex: 1;
+  }
+  #surround .videoControls {
+    flex-wrap: wrap;
+  }
+}

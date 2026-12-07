@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +26,11 @@ sealed class Studio
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
     Room room;
+    SpeakerHub speakerHub;
+    VlcSurround cinema;
+    SpeakerLink speaker;
+    int speakerVersion, toneVersion, speakerChannel = -1;
+    string speakerStatus = "Off", toneLabel = "";
     string role = "local", label = "Local session", code = "", note = "",
            scope = Guid.NewGuid().ToString();
     int count = 1, sequence;
@@ -88,6 +93,7 @@ sealed class Studio
         {
             closed = true;
             timer.Stop();
+            CloseSurround();
             if (room != null)
                 room.Dispose();
             discovery.Dispose();
@@ -128,7 +134,16 @@ sealed class Studio
         if (!ready || closed)
             return;
         Emit(new { type = "state", scope, role, label, code, note, count, platform = "Windows",
-                   permission = true, clock = room == null ? Room.Now : room.Clock,
+                   permission = true,
+                   surround = new { channel = speakerChannel, status = speakerStatus,
+                                    counts = speakerHub == null ? new int[6] : speakerHub.Counts,
+                                    file = cinema == null ? "" : cinema.FileName,
+                                    playing = cinema != null && cinema.Playing,
+                                    duration = cinema == null ? 0 : cinema.Length,
+                                    position = cinema == null ? 0 : cinema.Position,
+                                    channels = cinema == null ? 0 : cinema.InputChannels,
+                                    error = cinema == null ? "" : cinema.Error, tone = toneLabel },
+                   clock = room == null ? Room.Now : room.Clock,
                    playing = role == "local" || !requested.HasValue
                                  ? media.Sources.Any(x => x.Selected && x.Status == "Playing")
                                  : requested.Value,
@@ -144,6 +159,7 @@ sealed class Studio
     void Leave()
     {
         ++sequence;
+        CloseSurround();
         var old = room;
         room = null;
         discovery.StopHosting();
@@ -219,6 +235,110 @@ sealed class Studio
             note = result;
         await Refresh();
     }
+    void CloseSurround()
+    {
+        ++toneVersion;
+        toneLabel = "";
+        DisconnectSpeaker();
+        if (cinema != null)
+        {
+            cinema.Dispose();
+            cinema = null;
+        }
+        if (speakerHub != null)
+        {
+            speakerHub.Dispose();
+            speakerHub = null;
+        }
+    }
+    void DisconnectSpeaker()
+    {
+        ++speakerVersion;
+        if (speaker != null)
+        {
+            speaker.Dispose();
+            speaker = null;
+        }
+        speakerChannel = -1;
+        speakerStatus = "Off";
+    }
+    void Listen(int channel)
+    {
+        DisconnectSpeaker();
+        if (channel < 0)
+        {
+            State();
+            return;
+        }
+        if (room == null || channel >= 6 || role == "joining")
+            throw new IOException("Join a Windows-hosted session first.");
+        var current = room;
+        int version = speakerVersion;
+        speakerChannel = channel;
+        speakerStatus = "Connecting";
+        State();
+        speaker =
+            new SpeakerLink(current, channel,
+                            (epoch, due, pcm) => Ui(
+                                () =>
+                                {
+                                    if (version != speakerVersion)
+                                        return;
+                                    Emit(new { type = "pcm", scope, epoch, due, clock = current.Clock,
+                                               data = pcm == null ? "" : Convert.ToBase64String(pcm) });
+                                }),
+                            message => Ui(() =>
+                                          {
+                                              if (version != speakerVersion)
+                                                  return;
+                                              speakerStatus = message;
+                                              if (message.StartsWith("Disconnected"))
+                                                  speakerChannel = -1;
+                                              State();
+                                          }));
+    }
+    async void TestSpeakers()
+    {
+        if (cinema == null)
+            return;
+        cinema.Pause();
+        speakerHub.Reset();
+        int version = ++toneVersion;
+        int[] order = { 0, 1, 4, 5, 2, 3 };
+        for (int ch = 0; ch < 6; ch++)
+        {
+            if (version != toneVersion)
+                return;
+            long start = Room.Now;
+            int delay = cinema.Delay;
+            for (int block = 0; block < 12; block++)
+            {
+                if (version != toneVersion)
+                    return;
+                var pcm = new short[2400 * 6];
+                for (int i = 0; i < 2400; i++)
+                {
+                    int frame = block * 2400 + i;
+                    double env = Math.Min(1, Math.Min(frame / 240.0, (28800 - frame) / 240.0));
+                    pcm[i * 6 + order[ch]] =
+                        (short)(3200 * env *
+                                Math.Sin(2 * Math.PI * (ch == 3 ? 65 : 440) * frame / 48000.0));
+                }
+                speakerHub.Audio(pcm, 6, start + delay + block * 50);
+                await Task.Delay((int)Math.Max(1, start + (block + 1) * 50 - Room.Now));
+            }
+            await Task.Delay(300);
+        }
+        if (version == toneVersion)
+        {
+            await Task.Delay(cinema.Delay);
+            if (version == toneVersion)
+            {
+                toneLabel = "";
+                State();
+            }
+        }
+    }
     void Handle(Dictionary<string, object> data)
     {
         string op = (string)data["op"];
@@ -240,6 +360,9 @@ sealed class Studio
             var r = Bind(key);
             try
             {
+                speakerHub = new SpeakerHub();
+                cinema = new VlcSurround(speakerHub, win);
+                r.SpeakerStream += speakerHub.Serve;
                 r.Host("127.0.0.1");
                 label = Environment.MachineName;
                 discovery.Advertise(r.Port, label, priv ? "private" : Discovery.KeyText(key));
@@ -316,6 +439,61 @@ sealed class Studio
                      });
             break;
         }
+        case "speaker":
+            Listen(int.Parse(value));
+            break;
+        case "cinemaOpen": {
+            if (cinema == null)
+                throw new IOException("Host a Windows session first.");
+            var dialog = new Microsoft.Win32.OpenFileDialog {
+                Title = "Open media in VLC", CheckFileExists = true,
+                Filter = "Media " +
+                         "files|*.mkv;*.mp4;*.mov;*.avi;*.webm;*.m4v;*.ts;*.wav;*.flac;*.mp3;*.m4a;*." +
+                         "ogg|All files|*.*"
+            };
+            if (dialog.ShowDialog(win) == true)
+            {
+                ++toneVersion;
+                toneLabel = "";
+                cinema.Open(dialog.FileName, int.Parse(value));
+                note = "";
+                State();
+            }
+            break;
+        }
+        case "cinemaTest":
+            if (cinema != null)
+            {
+                toneLabel = "Testing FL, FR, C, LFE, SL, SR";
+                TestSpeakers();
+                State();
+            }
+            break;
+        case "cinemaTransport":
+            if (cinema != null)
+            {
+                ++toneVersion;
+                if (toneLabel != "")
+                {
+                    speakerHub.Reset();
+                    toneLabel = "";
+                }
+                if (value == "play")
+                    cinema.Play();
+                else if (value == "pause")
+                    cinema.Pause();
+                else
+                    cinema.Stop();
+                State();
+            }
+            break;
+        case "cinemaSeek":
+            if (cinema != null)
+            {
+                cinema.Seek(long.Parse(value));
+                State();
+            }
+            break;
         case "copy":
             if (code != "")
                 Clipboard.SetText(code);

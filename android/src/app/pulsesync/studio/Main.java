@@ -25,6 +25,9 @@ public final class Main extends Activity {
     final Set<String> excluded = new HashSet<>();
     Discovery discovery;
     Room room;
+    SurroundSpeaker speaker;
+    String speakerStatus = "Off";
+    int speakerChannel = -1, speakerTrim = 0, speakerVersion;
     WifiManager.MulticastLock wifi;
     WebView view;
     WebMessagePort port;
@@ -75,7 +78,8 @@ public final class Main extends Activity {
                     return null;
                 String path = u.getPath();
                 if (path == null
-                    || !path.matches("/(index\\.html|app\\.css|app\\.js|coord\\.js|video\\.js)"))
+                    || !path.matches(
+                        "/(index\\.html|app\\.css|app\\.js|coord\\.js|surround\\.js|video\\.js)"))
                     return new WebResourceResponse("text/plain", "utf-8", null);
                 try {
                     return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"
@@ -190,8 +194,10 @@ public final class Main extends Activity {
             if (!excluded.contains(e.getKey()) && playing(e.getValue()))
                 play = true;
         emit(obj("type", "state", "scope", scope, "role", role, "label", name, "code", code, "note",
-            note, "count", members, "platform", "Android", "permission", allowed, "clock",
-            room == null ? Room.now() : room.clock(), "playing",
+            note, "count", members, "platform", "Android", "surround",
+            obj("channel", speakerChannel, "status", speakerStatus, "rendered",
+                speaker == null ? 0 : speaker.rendered, "late", speaker == null ? 0 : speaker.late),
+            "permission", allowed, "clock", room == null ? Room.now() : room.clock(), "playing",
             role.equals("local") || requested == null ? play : requested, "rooms", rooms, "sources",
             sources));
     }
@@ -205,7 +211,38 @@ public final class Main extends Activity {
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
         }
     }
+    void stopSpeaker() {
+        speakerVersion++;
+        if (speaker != null) {
+            speaker.close();
+            speaker = null;
+        }
+        speakerChannel = -1;
+        speakerStatus = "Off";
+    }
+    void listen(int channel) {
+        stopSpeaker();
+        if (channel < 0) {
+            state();
+            return;
+        }
+        if (room == null || !role.equals("guest") || channel >= 6)
+            throw new IllegalStateException("Join a Windows host first.");
+        final int version = speakerVersion;
+        speakerChannel = channel;
+        speakerStatus = "Connecting";
+        state();
+        speaker = new SurroundSpeaker(room, channel, speakerTrim, msg -> ui.post(() -> {
+            if (version != speakerVersion || dead)
+                return;
+            speakerStatus = msg;
+            if (msg.startsWith("Disconnected"))
+                speakerChannel = -1;
+            state();
+        }));
+    }
     void leave() {
+        stopSpeaker();
         stopService(new Intent(this, SessionService.class));
         seq++;
         Room old = room;
@@ -295,6 +332,14 @@ public final class Main extends Activity {
             case "refresh":
                 if (discovery != null)
                     sender.execute(discovery::search);
+                break;
+            case "speaker":
+                listen(Integer.parseInt(v));
+                break;
+            case "trim":
+                speakerTrim = Math.max(-250, Math.min(250, Integer.parseInt(v)));
+                if (speaker != null)
+                    speaker.trim = speakerTrim;
                 break;
             case "permission":
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
