@@ -1,0 +1,6 @@
+build/
+*.user
+/PulseSync.exe
+/PulseSync-Android.apk
+*.keystore
+*.jks

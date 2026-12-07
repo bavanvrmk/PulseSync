@@ -1,0 +1,409 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+namespace PulseSync
+{
+// The invite key authenticates a fresh connection and every ordered frame.
+sealed class Wire : IDisposable
+{
+    readonly TcpClient tcp;
+    readonly NetworkStream stream;
+    readonly byte[] key;
+    byte[] context;
+    long sent, received;
+    readonly bool host;
+    public Wire(TcpClient client, byte[] secret, bool server)
+    {
+        tcp = client;
+        key = secret;
+        host = server;
+        tcp.NoDelay = true;
+        tcp.ReceiveTimeout = 6000;
+        tcp.SendTimeout = 2000;
+        stream = tcp.GetStream();
+    }
+    public static byte[] Random(int n)
+    {
+        var b = new byte[n];
+        using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(b);
+        return b;
+    }
+    byte[] Read(int n)
+    {
+        var b = new byte[n];
+        for (int i = 0; i < n;)
+        {
+            int k = stream.Read(b, i, n - i);
+            if (k == 0)
+                throw new EndOfStreamException();
+            i += k;
+        }
+        return b;
+    }
+    public void Pair()
+    {
+        var nonce = Random(16);
+        byte[] other;
+        if (host)
+        {
+            stream.Write(nonce, 0, 16);
+            other = Read(16);
+        }
+        else
+        {
+            other = Read(16);
+            stream.Write(nonce, 0, 16);
+        }
+        context = (host ? nonce.Concat(other) : other.Concat(nonce)).ToArray();
+        if (!host)
+            Send("1");
+        if (Receive() != "1")
+            throw new IOException("Pairing failed.");
+        if (host)
+            Send("1");
+    }
+    byte[] Tag(byte[] data, long index, bool fromHost)
+    {
+        using (var mac = new HMACSHA256(key)) return mac.ComputeHash(
+            context.Concat(new byte[] { (byte)(fromHost ? 1 : 0) })
+                .Concat(BitConverter.GetBytes(index))
+                .Concat(data)
+                .ToArray());
+    }
+    public void Send(string message)
+    {
+        var bytes = Encoding.ASCII.GetBytes(message);
+        if (bytes.Length > 120)
+            throw new IOException();
+        lock (stream)
+        {
+            var data = new byte[128];
+            Array.Copy(bytes, data, bytes.Length);
+            var frame = data.Concat(Tag(data, ++sent, host)).ToArray();
+            stream.Write(frame, 0, frame.Length);
+        }
+    }
+    public string Receive()
+    {
+        var data = Read(128);
+        var sig = Read(32);
+        var tag = Tag(data, ++received, !host);
+        int mismatch = 0;
+        for (int i = 0; i < tag.Length; i++)
+            mismatch |= tag[i] ^ sig[i];
+        if (mismatch != 0)
+            throw new IOException("Invalid invite or message.");
+        return Encoding.ASCII.GetString(data).TrimEnd('\0');
+    }
+    public void Dispose()
+    {
+        tcp.Close();
+    }
+}
+sealed class Room : IDisposable
+{
+    public static long Now
+    {
+        get {
+            return (long)(Stopwatch.GetTimestamp() * (1000.0 / Stopwatch.Frequency));
+        }
+    }
+    readonly object gate = new object();
+    readonly List<Wire> clients = new List<Wire>();
+    readonly byte[] key;
+    TcpListener listener;
+    Wire upstream;
+    volatile bool stopped;
+    int pending;
+    long offset, pingSent;
+    bool? last;
+    int peerSerial;
+    public long Clock
+    {
+        get {
+            return Now + Interlocked.Read(ref offset);
+        }
+    }
+    public int Port
+    {
+        get {
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+    }
+    public event Action<string, string> VideoRequest;
+    public event Action<string> VideoState;
+    public void RequestVideo(string message)
+    {
+        lock (gate)
+        {
+            if (!stopped && upstream != null)
+                SafeSend(upstream, "V " + message);
+        }
+    }
+    public void PublishVideo(string message)
+    {
+        lock (gate)
+        {
+            if (!stopped && Hosting)
+                foreach (var c in clients)
+                    SafeSend(c, "B " + message);
+        }
+    }
+    public event Action<bool, long> Transport;
+    public event Action<string> Notice;
+    public event Action<int> Members;
+    public string Invite { get; private set; }
+    public bool Hosting
+    {
+        get {
+            return listener != null;
+        }
+    }
+    public Room(byte[] secret)
+    {
+        key = secret;
+    }
+    static void Run(Action fn)
+    {
+        new Thread(() => fn()) { IsBackground = true }.Start();
+    }
+    void Status(string text)
+    {
+        if (!stopped && Notice != null)
+            Notice(text);
+    }
+    void Count(int n)
+    {
+        if (!stopped && Members != null)
+            Members(n);
+    }
+    void Apply(bool play, long at)
+    {
+        if (!stopped && Transport != null)
+            Transport(play, at);
+    }
+    public void Host(string address)
+    {
+        listener = new TcpListener(IPAddress.Any, 0);
+        listener.Start(8);
+        Invite = address + ":" + ((IPEndPoint)listener.LocalEndpoint).Port + "/" +
+                 BitConverter.ToString(key).Replace("-", "");
+        Run(() =>
+            {
+                try
+                {
+                    while (!stopped)
+                    {
+                        var tcp = listener.AcceptTcpClient();
+                        if (Interlocked.Increment(ref pending) > 16)
+                        {
+                            Interlocked.Decrement(ref pending);
+                            tcp.Close();
+                            continue;
+                        }
+                        Run(() => Serve(tcp));
+                    }
+                }
+                catch (SocketException)
+                {
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            });
+    }
+    static void SafeSend(Wire peer, string msg)
+    {
+        try
+        {
+            peer.Send(msg);
+        }
+        catch (IOException)
+        {
+            peer.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+    void BroadcastCount()
+    {
+        int n = clients.Count + 1;
+        foreach (var c in clients)
+            SafeSend(c, "N " + n);
+        Count(n);
+    }
+    void Serve(TcpClient tcp)
+    {
+        string id = Interlocked.Increment(ref peerSerial).ToString();
+        using (var peer = new Wire(tcp, key, true))
+        {
+            try
+            {
+                peer.Pair();
+                if (stopped)
+                    return;
+                bool synced = false;
+                while (!stopped)
+                {
+                    string msg = peer.Receive();
+                    if (msg.StartsWith("T "))
+                    {
+                        lock (gate)
+                        {
+                            peer.Send(msg + " " + Now);
+                            if (!synced)
+                            {
+                                if (stopped)
+                                    return;
+                                clients.Add(peer);
+                                BroadcastCount();
+                            }
+                            if (!synced && last.HasValue)
+                                peer.Send((last.Value ? "P " : "S ") + (Now + 200));
+                            synced = true;
+                        }
+                    }
+                    else if (msg == "P" || msg == "S")
+                        Command(msg == "P");
+                    else if (synced && msg.StartsWith("V ") && VideoRequest != null)
+                        VideoRequest(id, msg.Substring(2));
+                    else
+                        throw new IOException();
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (SocketException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            finally
+            {
+                lock (gate)
+                {
+                    if (clients.Remove(peer))
+                    {
+                        BroadcastCount();
+                        if (!stopped && VideoRequest != null)
+                            VideoRequest(id, "leave");
+                    }
+                }
+                Interlocked.Decrement(ref pending);
+            }
+        }
+    }
+    public void Join(string address, int port)
+    {
+        Run(() =>
+            {
+                using (var tcp = new TcpClient())
+                {
+                    try
+                    {
+                        var conn = tcp.BeginConnect(address, port, null, null);
+                        using (var signal = conn.AsyncWaitHandle) if (
+                            !signal.WaitOne(4500)) throw new IOException("Host did not respond.");
+                        tcp.EndConnect(conn);
+                        using (var peer = new Wire(tcp, key, false))
+                        {
+                            peer.Pair();
+                            lock (gate)
+                            {
+                                if (stopped)
+                                    return;
+                                upstream = peer;
+                            }
+                            bool calibrated = false;
+                            using (var ping = new Timer(
+                                       _ =>
+                                       {
+                                           var stamp = Now;
+                                           Interlocked.Exchange(ref pingSent, stamp);
+                                           SafeSend(peer, "T " + stamp);
+                                       },
+                                       null, 0, 1500))
+                            {
+                                while (!stopped)
+                                {
+                                    var p = peer.Receive().Split(' ');
+                                    long t;
+                                    if (p[0] == "T" && p.Length == 3 && long.TryParse(p[1], out t) &&
+                                        t == Interlocked.Read(ref pingSent))
+                                    {
+                                        Interlocked.Exchange(ref offset,
+                                                             long.Parse(p[2]) - (Now + t) / 2);
+                                        if (!calibrated)
+                                        {
+                                            calibrated = true;
+                                            Status("Connected to session");
+                                        }
+                                    }
+                                    else if (p[0] == "B" && VideoState != null)
+                                        VideoState(string.Join(" ", p.Skip(1)));
+                                    else if (p[0] == "N")
+                                        Count(int.Parse(p[1]));
+                                    else if ((p[0] == "P" || p[0] == "S") && long.TryParse(p[1], out t))
+                                        Apply(p[0] == "P", t - offset);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Status("Disconnected · " + ex.Message);
+                    }
+                    finally
+                    {
+                        lock (gate) upstream = null;
+                        Count(1);
+                    }
+                }
+            });
+    }
+    public void Command(bool play)
+    {
+        lock (gate)
+        {
+            if (stopped)
+                return;
+            if (listener != null)
+            {
+                last = play;
+                long at = Now + 200;
+                foreach (var c in clients)
+                    SafeSend(c, (play ? "P " : "S ") + at);
+                Apply(play, at);
+            }
+            else if (upstream != null)
+                SafeSend(upstream, play ? "P" : "S");
+            else
+                Status("No host connection");
+        }
+    }
+    public void Dispose()
+    {
+        stopped = true;
+        if (listener != null)
+            listener.Stop();
+        lock (gate)
+        {
+            foreach (var c in clients)
+                c.Dispose();
+            if (upstream != null)
+                upstream.Dispose();
+        }
+    }
+}
+}
