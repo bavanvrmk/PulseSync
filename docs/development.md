@@ -1,0 +1,60 @@
+# Build, test and release
+
+Run these commands from the repository root on Windows. PowerShell 7 is the tested shell. Intermediate files go under `build/` and `android/build/`.
+
+## Windows executable
+
+Install a Windows 10 or 11 SDK with UnionMetadata and the system x64 .NET Framework compiler. Install the Edge WebView2 Runtime on computers that run the app.
+
+```powershell
+./build.ps1
+./PulseSync.exe
+```
+
+The first build downloads the pinned WebView2 SDK from NuGet. Later builds reuse the cache under `build/webview/`. The executable embeds the shared UI, WebView2 assemblies, x64 loader and accompanying notices. On first launch, it extracts those resources under `%LOCALAPPDATA%\PulseSync\runtime`. Browser data lives under `%LOCALAPPDATA%\PulseSync\browser`.
+
+To build alongside a running copy, use a separate output filename.
+
+```powershell
+./build.ps1 -Output "$PWD/PulseSync-preview.exe"
+```
+
+## Android APK
+
+Install JDK 17 with its bin directory on PATH. In Android SDK Manager, install SDK Platform 35 and Build Tools 35.0.0. Platform Tools supplies the optional adb command. The script checks ANDROID_HOME first and otherwise uses the standard SDK under the Windows local application data directory.
+
+```powershell
+./android/build.ps1
+# With a custom SDK location
+./android/build.ps1 -Sdk "D:/Android/Sdk"
+```
+
+The script compiles Java, packages resources and the shared UI, creates the DEX payload, aligns the APK and verifies its signature. It targets API 35 with a minimum of API 26. The output is `PulseSync-Android.apk`.
+
+To install on a USB-connected development device, replace SERIAL with the device ID returned by the first command.
+
+```powershell
+adb devices
+adb -s SERIAL install -r PulseSync-Android.apk
+```
+
+The supplied build uses the local Android development keystore. Keep signing keys outside the repository. Android accepts in-place updates when the package name and certificate match and the version is compatible. Store distribution requires a separately managed release-signing process.
+
+## Verification
+
+```powershell
+node --test tests/video.test.cjs
+./tests/interop.ps1
+```
+
+Use Node.js 20 or newer for the video tests. The interoperability script uses the framework compiler and JDK to exercise both hosting directions over local TCP. It checks authentication, deadlines, transport and video messages without controlling personal media players.
+
+For a device check, host from each platform in turn. Try public joining, an incorrect private code and a correct code. Select two audio sources, toggle playback, deselect one and repeat. For YouTube, play and seek on two devices, then interrupt one viewer's internet connection while preserving its LAN connection. Verify that the other viewer holds and both resume at the shared position. Leave the video tab on a stalled device and check that the remaining viewer can proceed.
+
+## Preparing a release
+
+Build both artifacts from the release commit. Run both test commands and verify the APK signature. Publish the executable and APK as release assets. Source control excludes compiled binaries, caches and signing keys. Compare local SHA-256 values with the published checksums.
+
+```powershell
+Get-FileHash -Algorithm SHA256 PulseSync.exe,PulseSync-Android.apk
+```

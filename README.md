@@ -1,0 +1,39 @@
+# PulseSync
+
+PulseSync controls selected media players on Windows and Android over a local network. Its YouTube tab can also keep a group watching the same video at the same position.
+
+[Download the latest Windows and Android builds](https://github.com/bavanvrmk/PulseSync/releases/latest).
+
+## Install
+
+- **Windows** — open `PulseSync.exe` on a Windows 10 or 11 x64 PC with .NET Framework 4.7.2 or newer and the Microsoft Edge WebView2 Runtime.
+- **Android** — transfer `PulseSync-Android.apk` to the phone and open it to install. This is a sideloadable development-signed build for Android 8.0 and newer. Use an up-to-date Android System WebView. Tap **Allow media access** and enable PulseSync in notification access settings to control other players. Sessions and YouTube also work without that permission.
+
+## Play together
+
+1. Connect the devices to the same LAN. Choose **Host session** on either platform. Public is the default. Select **Require a private code** to restrict entry.
+2. On each other device, open **Sessions** and tap **Join** beside the host. For a private session, enter the code displayed on the host. **Copy code** copies it without the grouping marks.
+3. Start media in each player so the operating system can discover it. Select the sources to control on each device. The single **Play all / Pause all** button sends a scheduled command to selected sources throughout the session.
+4. Choose **Leave** to disconnect. Closing the host ends the session.
+
+Discovery uses UDP port 45816 and authenticated playback messages use a host-assigned TCP port. Allow the Windows app on the private network if Windows Firewall prompts. Guest Wi-Fi with client isolation can prevent devices from discovering or reaching one another. Windows also accepts invites from earlier PulseSync hosts under **Sessions → Use a legacy invite** for audio control.
+
+## Watch YouTube together
+
+Open **YouTube** on every participating device. Paste an embeddable YouTube video link or ID, choose **Load video**, then **Play video**. Anyone watching can pause or seek. Mute is local to the device. Keep the video tab open while watching. Leaving the tab removes that device from the group of viewers.
+
+The host maintains a playback clock and a numbered playback state. Devices prepare the shared position and report readiness. When a viewer stalls, the group holds at a common position, then resumes on a shared deadline after every active viewer is ready. Late joins and seeks use the same mechanism. An unavailable video or interrupted connection can still interrupt viewing. Load another video or leave the tab on a device that cannot play it.
+
+System audio sources use each player's operating-system media controls. They keep their own tracks and positions. The shared YouTube player additionally coordinates video positions and buffering.
+
+## Build and verify
+
+- Run `./build.ps1` from PowerShell on Windows with the Windows 10 or 11 SDK. The build downloads the pinned WebView2 SDK and embeds the interface and loader in the executable.
+- Run `./android/build.ps1` with JDK 17, Android SDK platform 35 and Build Tools 35.0.0. The script signs and verifies the APK with the development keystore. Use the same signing key for subsequent installs over this build.
+- Run `node --test tests/video.test.cjs` for buffer recovery, stale acknowledgments, seeks and membership changes. Run `./tests/interop.ps1` on Windows with JDK 17 for authenticated Android/Windows transport checks in both hosting directions.
+
+## Documentation
+
+- [Architecture, LAN protocol and video readiness](docs/architecture.md)
+- [Build prerequisites, test commands and release process](docs/development.md)
+- [Troubleshooting discovery, media permissions and buffering](docs/troubleshooting.md)
