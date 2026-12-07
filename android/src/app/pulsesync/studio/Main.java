@@ -47,8 +47,11 @@ public final class Main extends Activity {
     public void onCreate(Bundle saved) {
         super.onCreate(saved);
         view = new WebView(this);
-        setContentView(view);
-        view.setOnApplyWindowInsetsListener((v, in) -> {
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(Color.rgb(26, 25, 43));
+        frame.addView(view);
+        setContentView(frame);
+        frame.setOnApplyWindowInsetsListener((v, in) -> {
             v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
                 in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             return in;
