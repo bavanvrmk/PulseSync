@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>PulseSync</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <i class="mark"><b></b><b></b><b></b><b></b><b></b></i>PulseSync
+      </div>
+      <nav aria-label="Workspace">
+        <button class="active" data-tab="playback"><i>≋</i>Playback</button
+        ><button data-tab="youtube"><i>▷</i>YouTube</button
+        ><button data-tab="sessions"><i>◎</i>Sessions</button>
+      </nav>
+      <div class="sidefoot">
+        <span class="dot"></span><span id="platform">This device</span>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <small id="crumb">WORKSPACE / PLAYBACK</small>
+          <h1 id="title">Playback studio</h1>
+        </div>
+        <button id="hostBtn" class="primary">＋ Host session</button>
+      </header>
+      <div class="session">
+        <span class="sessionIcon">◎</span>
+        <div>
+          <strong id="label">Local session</strong>
+          <p id="roomSub">On this device</p>
+        </div>
+        <span class="pill" id="members">1 device</span
+        ><button id="browse" hidden>Find sessions</button
+        ><button id="leave" hidden>Leave</button>
+      </div>
+      <section id="playback">
+        <div class="hero">
+          <canvas id="wave"></canvas>
+          <div>
+            <small>MASTER TRANSPORT</small>
+            <h2 id="transport">Ready to play</h2>
+            <p id="selected">Selected audio sources</p>
+            <button id="toggle" class="transport">▶　Play all</button>
+          </div>
+        </div>
+        <div class="sectionTitle">
+          <h2>Audio sources</h2>
+          <span id="selectedCount"></span>
+        </div>
+        <div id="sources" class="card"></div>
+        <button id="permission" hidden>Allow media access</button>
+      </section>
+      <section id="sessions" hidden>
+        <div class="sectionTitle">
+          <h2>Nearby sessions</h2>
+          <button id="refresh">↻　Refresh</button>
+        </div>
+        <div id="rooms" class="card"></div>
+        <details id="legacy">
+          <summary>Use a legacy invite</summary>
+          <form id="manualForm">
+            <label for="invite">Invite from an earlier Windows version</label>
+            <div class="inputrow">
+              <input
+                id="invite"
+                required
+                placeholder="Address:port/key"
+              /><button>Join</button>
+            </div>
+          </form>
+        </details>
+      </section>
+      <section id="youtube" hidden>
+        <div class="sectionTitle">
+          <h2>Shared video</h2>
+          <span class="pill" id="vstatus">Idle</span>
+        </div>
+        <form id="videoForm" class="card formcard">
+          <label for="url">YouTube link or video ID</label>
+          <div class="inputrow">
+            <input
+              id="url"
+              placeholder="Paste a YouTube link"
+              required
+            /><button class="primary">Load video</button>
+          </div>
+        </form>
+        <div id="screen">
+          <div id="mount"></div>
+          <div id="placeholder">▷</div>
+        </div>
+        <div class="card videoControls">
+          <button id="vtoggle" class="primary" disabled>Play video</button
+          ><input
+            type="range"
+            id="seek"
+            aria-label="Video position"
+            min="0"
+            max="0"
+            value="0"
+            disabled
+          /><span id="time">0:00</span
+          ><button id="mute" aria-pressed="false">Mute</button>
+        </div>
+        <p id="videoNote" role="status">
+          Open this tab on each device that should play the video.
+        </p>
+      </section>
+      <p id="notice" role="status"></p>
+    </main>
+    <dialog id="modal">
+      <form id="dialogForm">
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogHint"></p>
+        <label id="privacy"
+          ><input id="private" type="checkbox" /> Require a private code</label
+        ><label id="codeLabel" hidden
+          >Session code<input id="pin" autocomplete="off" spellcheck="false"
+        /></label>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary" id="confirm">Start session</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="coord.js"></script>
+    <script src="video.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
