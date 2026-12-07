@@ -9,6 +9,10 @@ PulseSync controls selected media players on Windows and Android over a local ne
 - **Windows** — open `PulseSync.exe` on a Windows 10 or 11 x64 PC with .NET Framework 4.7.2 or newer and the Microsoft Edge WebView2 Runtime.
 - **Android** — transfer `PulseSync-Android.apk` to the phone and open it to install. This is a sideloadable development-signed build for Android 8.0 and newer. Use an up-to-date Android System WebView. Tap **Allow media access** and enable PulseSync in notification access settings to control other players. Sessions and YouTube also work without that permission.
 
+## VLC surround sound
+
+Use a Windows PC with 64-bit VLC 3 as the host. Windows and Android receivers each play an assigned speaker channel. PulseSync delays the picture while receivers buffer their audio. Connect the speakers in the **Surround** tab, run the position test, then open a local file on the host. [Surround setup and calibration](docs/surround.md)
+
 ## Play together
 
 1. Connect the devices to the same LAN. Choose **Host session** on either platform. Public is the default. Select **Require a private code** to restrict entry.
