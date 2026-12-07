@@ -1,0 +1,403 @@
+package app.pulsesync.studio;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.media.MediaMetadata;
+import android.media.session.*;
+import android.net.Uri;
+import android.net.wifi.WifiManager;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.webkit.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class Main extends Activity {
+    static final String ORIGIN = "https://app.pulsesync.studio";
+    final Handler ui = new Handler(Looper.getMainLooper());
+    final ExecutorService sender = Executors.newSingleThreadExecutor();
+    final Map<MediaSession.Token, String> ids = new HashMap<>();
+    final Map<String, MediaController> controllers = new LinkedHashMap<>();
+    final Set<String> excluded = new HashSet<>();
+    Discovery discovery;
+    Room room;
+    WifiManager.MulticastLock wifi;
+    WebView view;
+    WebMessagePort port;
+    boolean ready, allowed, dead, foreground;
+    Boolean requested;
+    int members = 1, seq;
+    String scope = UUID.randomUUID().toString(), role = "local", name = "Local session", code = "",
+           note = "";
+    JSONArray sources = new JSONArray();
+    static JSONObject obj(Object... fields) {
+        JSONObject o = new JSONObject();
+        try {
+            for (int i = 0; i < fields.length; i += 2) o.put((String) fields[i], fields[i + 1]);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return o;
+    }
+    @Override
+    public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        view = new WebView(this);
+        setContentView(view);
+        view.setOnApplyWindowInsetsListener((v, in) -> {
+            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(),
+                in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
+        });
+        view.setBackgroundColor(Color.rgb(245, 245, 249));
+        view.getSettings().setJavaScriptEnabled(true);
+        view.getSettings().setDomStorageEnabled(true);
+        view.getSettings().setAllowFileAccess(false);
+        view.getSettings().setAllowContentAccess(false);
+        view.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        view.setWebChromeClient(new WebChromeClient());
+        view.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
+                return r.isForMainFrame() && !r.getUrl().toString().equals(ORIGIN + "/index.html");
+            }
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!"app.pulsesync.studio".equals(u.getHost()))
+                    return null;
+                String path = u.getPath();
+                if (path == null
+                    || !path.matches("/(index\\.html|app\\.css|app\\.js|coord\\.js|video\\.js)"))
+                    return new WebResourceResponse("text/plain", "utf-8", null);
+                try {
+                    return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"
+                            : path.endsWith(".css")                     ? "text/css"
+                                                                        : "text/html",
+                        "utf-8", getAssets().open(path.substring(1)));
+                } catch (IOException e) {
+                    return null;
+                }
+            }
+            @Override
+            public void onPageFinished(WebView w, String url) {
+                if (!url.equals(ORIGIN + "/index.html"))
+                    return;
+                if (port != null)
+                    port.close();
+                WebMessagePort[] ports = w.createWebMessageChannel();
+                port = ports[0];
+                port.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+                    @Override
+                    public void onMessage(WebMessagePort p, WebMessage m) {
+                        try {
+                            handle(new JSONObject(m.getData()));
+                        } catch (Exception e) {
+                            note = e.getMessage();
+                            state();
+                        }
+                    }
+                });
+                w.postWebMessage(
+                    new WebMessage("PulseSync", new WebMessagePort[] {ports[1]}), Uri.parse(ORIGIN));
+            }
+        });
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            wifi = wm.createMulticastLock("PulseSync discovery");
+            wifi.acquire();
+            discovery = new Discovery();
+        } catch (Exception e) {
+            note = "LAN discovery unavailable: " + e.getMessage();
+        }
+        view.loadUrl(ORIGIN + "/index.html");
+        ui.post(tick);
+    }
+    final Runnable tick = new Runnable() {
+        public void run() {
+            if (dead)
+                return;
+            if (foreground) {
+                refreshMedia();
+                state();
+            }
+            ui.postDelayed(this, 1200);
+        }
+    };
+    void refreshMedia() {
+        MediaSessionManager mgr = (MediaSessionManager) getSystemService(MEDIA_SESSION_SERVICE);
+        JSONArray list = new JSONArray();
+        controllers.clear();
+        try {
+            List<MediaController> active =
+                mgr.getActiveSessions(new ComponentName(this, MediaAccess.class));
+            allowed = true;
+            Set<MediaSession.Token> found = new HashSet<>();
+            for (MediaController c : active) {
+                String pkg = c.getPackageName();
+                if (pkg.equals(getPackageName()))
+                    continue;
+                MediaSession.Token token = c.getSessionToken();
+                found.add(token);
+                String id = ids.get(token);
+                if (id == null) {
+                    id = UUID.randomUUID().toString();
+                    ids.put(token, id);
+                }
+                controllers.put(id, c);
+                String app = pkg;
+                try {
+                    PackageManager pm = getPackageManager();
+                    app = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+                } catch (Exception ignored) {
+                }
+                MediaMetadata md = c.getMetadata();
+                String title = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                list.put(obj("id", id, "name", app, "title", title == null ? app : title, "status",
+                    playing(c) ? "Playing" : "Paused", "selected", !excluded.contains(id)));
+            }
+            ids.keySet().retainAll(found);
+            excluded.retainAll(controllers.keySet());
+        } catch (SecurityException ex) {
+            allowed = false;
+        }
+        sources = list;
+    }
+    boolean playing(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        return s != null && s.getState() == PlaybackState.STATE_PLAYING;
+    }
+    void emit(JSONObject o) {
+        if (ready && port != null && !dead)
+            port.postMessage(new WebMessage(o.toString()));
+    }
+    void state() {
+        if (!ready || dead)
+            return;
+        JSONArray rooms = new JSONArray();
+        if (discovery != null)
+            for (Discovery.Listing l : discovery.rooms.values())
+                rooms.put(obj("id", l.id, "name", l.name, "locked", l.access.equals("private")));
+        boolean play = false;
+        for (Map.Entry<String, MediaController> e : controllers.entrySet())
+            if (!excluded.contains(e.getKey()) && playing(e.getValue()))
+                play = true;
+        emit(obj("type", "state", "scope", scope, "role", role, "label", name, "code", code, "note",
+            note, "count", members, "platform", "Android", "permission", allowed, "clock",
+            room == null ? Room.now() : room.clock(), "playing",
+            role.equals("local") || requested == null ? play : requested, "rooms", rooms, "sources",
+            sources));
+    }
+    void keepConnected() {
+        startForegroundService(new Intent(this, SessionService.class).putExtra("label", name));
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED
+            && !getPreferences(MODE_PRIVATE).getBoolean("offeredNotifications", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("offeredNotifications", true).apply();
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+    }
+    void leave() {
+        stopService(new Intent(this, SessionService.class));
+        seq++;
+        Room old = room;
+        room = null;
+        if (discovery != null)
+            discovery.stopHost();
+        if (old != null)
+            sender.execute(old::close);
+        role = "local";
+        name = "Local session";
+        scope = UUID.randomUUID().toString();
+        requested = null;
+        code = "";
+        note = "";
+        members = 1;
+    }
+    Room bind(byte[] key) {
+        leave();
+        final String generation = scope;
+        return room = new Room(key, new Room.Events() {
+            void dispatch(Runnable f) {
+                ui.post(() -> {
+                    if (!dead && generation.equals(scope))
+                        f.run();
+                });
+            }
+            public void members(int n) {
+                dispatch(() -> {
+                    members = n;
+                    state();
+                });
+            }
+            public void transport(boolean p, long at) {
+                dispatch(() -> apply(p, at));
+            }
+            public void notice(String msg) {
+                dispatch(() -> {
+                    if (msg.startsWith("Disconnected"))
+                        leave();
+                    else if (role.equals("joining"))
+                        role = "guest";
+                    note = msg;
+                    state();
+                });
+            }
+            public void video(String peer, String msg) {
+                dispatch(
+                    () -> emit(obj("type", peer == null ? "video" : "request", "id", peer, "msg", msg)));
+            }
+        });
+    }
+    void apply(boolean play, long at) {
+        int ticket = ++seq;
+        requested = play;
+        state();
+        ui.postDelayed(() -> {
+            if (dead || seq != ticket)
+                return;
+            refreshMedia();
+            int sent = 0;
+            for (Map.Entry<String, MediaController> e : controllers.entrySet()) {
+                if (excluded.contains(e.getKey()))
+                    continue;
+                try {
+                    MediaController c = e.getValue();
+                    if (play)
+                        c.getTransportControls().play();
+                    else
+                        c.getTransportControls().pause();
+                    sent++;
+                } catch (RuntimeException ignored) {
+                }
+            }
+            note = sent == 0 ? "No local sources selected"
+                             : (play ? "Play" : "Pause") + " sent to " + sent + " local source(s)";
+            state();
+        }, Math.max(0, Math.min(2000, at - Room.now())));
+    }
+    void handle(JSONObject d) throws Exception {
+        String op = d.getString("op"), v = d.optString("value");
+        switch (op) {
+            case "ready":
+                ready = true;
+                refreshMedia();
+                state();
+                break;
+            case "refresh":
+                if (discovery != null)
+                    sender.execute(discovery::search);
+                break;
+            case "permission":
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                break;
+            case "source":
+                if (d.getBoolean("selected"))
+                    excluded.remove(v);
+                else
+                    excluded.add(v);
+                refreshMedia();
+                state();
+                break;
+            case "leave":
+                leave();
+                state();
+                break;
+            case "copy":
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(ClipData.newPlainText("PulseSync session code", code));
+                break;
+            case "host": {
+                if (discovery == null)
+                    throw new IOException("LAN discovery unavailable");
+                boolean priv = v.equals("private");
+                String pin = priv ? Room.hex(Room.random(8)) : "";
+                byte[] key = priv ? Room.privateKey(pin) : Room.random(16);
+                Room r = bind(key);
+                try {
+                    name = Build.MODEL;
+                    int port = r.host();
+                    discovery.advertise(port, name, priv ? "private" : Room.hex(key));
+                    role = "host";
+                    code = pin;
+                    keepConnected();
+                    note = priv ? "Private session started" : "Public session started";
+                } catch (Exception ex) {
+                    leave();
+                    throw ex;
+                }
+                state();
+                break;
+            }
+            case "join": {
+                Discovery.Listing l = discovery == null ? null : discovery.rooms.get(v);
+                if (l == null)
+                    throw new IOException("Session expired. Refresh and try again.");
+                Room r = bind(l.access.equals("private") ? Room.privateKey(d.optString("code"))
+                                                         : Room.unhex(l.access));
+                role = "joining";
+                name = l.name;
+                note = "Connecting…";
+                r.join(l.ip, l.port);
+                state();
+                break;
+            }
+            case "play": {
+                boolean play = v.equals("play");
+                Room r = room;
+                if (r == null)
+                    apply(play, Room.now());
+                else
+                    sender.execute(() -> r.command(play));
+                break;
+            }
+            case "request":
+            case "publish": {
+                Room r = room;
+                if (r != null)
+                    sender.execute(() -> r.video(op.equals("publish"), v));
+                break;
+            }
+        }
+    }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        foreground = true;
+        if (view != null) {
+            view.onResume();
+            view.evaluateJavascript(
+                "if(typeof tab!=='undefined' && tab==='youtube' && !player.active)player.enter()", null);
+        }
+    }
+    @Override
+    protected void onPause() {
+        foreground = false;
+        if (view != null) {
+            view.evaluateJavascript(
+                "if(typeof player!=='undefined' && player.active)player.leave()", null);
+            view.onPause();
+        }
+        super.onPause();
+    }
+    @Override
+    protected void onDestroy() {
+        dead = true;
+        ui.removeCallbacksAndMessages(null);
+        leave();
+        sender.shutdown();
+        if (discovery != null)
+            discovery.close();
+        if (wifi != null && wifi.isHeld())
+            wifi.release();
+        if (port != null)
+            port.close();
+        view.destroy();
+        super.onDestroy();
+    }
+}
