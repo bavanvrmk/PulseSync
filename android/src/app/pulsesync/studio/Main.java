@@ -52,7 +52,7 @@ public final class Main extends Activity {
         super.onCreate(saved);
         view = new WebView(this);
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        frame.setBackgroundColor(Color.rgb(20, 35, 49));
+        frame.setBackgroundColor(Color.rgb(42, 39, 36));
         frame.addView(view);
         setContentView(frame);
         frame.setOnApplyWindowInsetsListener((v, in) -> {
@@ -60,7 +60,7 @@ public final class Main extends Activity {
                 in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
             return in;
         });
-        view.setBackgroundColor(Color.rgb(245, 245, 249));
+        view.setBackgroundColor(Color.rgb(238, 236, 231));
         view.getSettings().setJavaScriptEnabled(true);
         view.getSettings().setDomStorageEnabled(true);
         view.getSettings().setAllowFileAccess(false);
@@ -80,7 +80,7 @@ public final class Main extends Activity {
                 String path = u.getPath();
                 if (path == null
                     || !path.matches("/(index\\.html|app\\.css|app\\.js|workspace\\.js|coord\\.js|"
-                                     + "surround\\.js|video\\.js)"))
+                                     + "meters\\.js|surround\\.js|video\\.js)"))
                     return new WebResourceResponse("text/plain", "utf-8", null);
                 try {
                     return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"
@@ -329,6 +329,11 @@ public final class Main extends Activity {
     void handle(JSONObject d) throws Exception {
         String op = d.getString("op"), v = d.optString("value");
         switch (op) {
+            case "levels":
+                if (foreground)
+                    emit(obj("type", "levels", "scope", scope, "page", v, "receiver",
+                        speaker == null ? JSONObject.NULL : speaker.readLevel()));
+                break;
             case "ready":
                 ready = true;
                 refreshMedia();

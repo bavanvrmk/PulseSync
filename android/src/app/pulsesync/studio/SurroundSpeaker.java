@@ -38,6 +38,23 @@ final class SurroundSpeaker implements Closeable {
     volatile long rendered, late;
     double tail = Double.NaN;
     int generation;
+    // Hand a completed block to the UI reader. The audio thread only swaps buffers.
+    final java.util.concurrent.atomic.AtomicReference<short[]> spare =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    volatile short[] captured;
+    volatile long measuredAt;
+    double readLevel() {
+        short[] snapshot = captured;
+        if (snapshot == null) {
+            if (spare.get() == null) spare.compareAndSet(null, new short[QUANTUM]);
+            return 0;
+        }
+        double sum = 0;
+        for (short sample : snapshot) sum += (double) sample * sample;
+        captured = null;
+        spare.set(snapshot);
+        return Room.now() - measuredAt < 200 ? Math.sqrt(sum / snapshot.length) / 32768.0 : 0;
+    }
     SurroundSpeaker(Room room, int channel, int trim, Listener listener) {
         this.room = room;
         this.trim = trim;
@@ -161,6 +178,14 @@ final class SurroundSpeaker implements Closeable {
                         throw new IOException("Audio output was interrupted.");
                     n += count;
                     written += count;
+                }
+                if (captured == null && spare.get() != null) {
+                    short[] replacement = spare.getAndSet(null);
+                    if (replacement != null) {
+                        measuredAt = Room.now();
+                        captured = block;
+                        block = replacement;
+                    }
                 }
             }
         } catch (Exception e) {

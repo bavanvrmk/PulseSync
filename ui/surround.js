@@ -54,6 +54,13 @@ class SurroundOutput {
       this.tail = 0;
       send("trim", String(this.trim));
     };
+    for (const [id, step] of [["trimEarlier", -5], ["trimLater", 5]]) {
+      $(id).onclick = () => {
+        const slider = $("spTrim");
+        slider.value = Number(slider.value) + step;
+        slider.dispatchEvent(new Event("input"));
+      };
+    }
     $("cinemaOpen").onclick = () => send("cinemaOpen", $("cinemaDelay").value);
     $("cinemaPlay").onclick = () =>
       send("cinemaTransport", this.playing ? "pause" : "play");
@@ -114,6 +121,12 @@ class SurroundOutput {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(ctx.destination);
+    if (!this.analyser) {
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.window = new Float32Array(this.analyser.fftSize);
+    }
+    source.connect(this.analyser);
     this.nodes.add(source);
     source.onended = () => {
       this.nodes.delete(source);
@@ -122,6 +135,13 @@ class SurroundOutput {
     source.start(t + skip / 48000, skip / 48000);
     this.frames += n - skip;
     this.tail = t + n / 48000;
+  }
+  receiverLevel() {
+    if (!this.analyser || !this.nodes.size) return 0;
+    this.analyser.getFloatTimeDomainData(this.window);
+    let sum = 0;
+    for (const sample of this.window) sum += sample * sample;
+    return Math.sqrt(sum / this.window.length);
   }
   render(state) {
     const s = state.surround || {},

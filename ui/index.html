@@ -93,6 +93,11 @@
             <p id="selected">Reading playback state…</p>
             <button id="toggle" class="transport" disabled>Play all</button>
           </div>
+          <figure id="meterFace" hidden>
+            <figcaption id="signalLabel">Output level</figcaption>
+            <div id="dialFace"></div><div class="levelTrack"><i id="levelFill"></i></div>
+            <output id="levelText" aria-live="off">Unavailable</output>
+          </figure>
           <dl id="wave" class="readouts">
             <div><dt>Room devices</dt><dd id="roomDevices">–</dd></div>
             <div><dt>Local sources</dt><dd id="localSources">–</dd></div>
@@ -120,19 +125,26 @@
           <label for="spTrim"
             >Output timing <output id="spTrimValue">0 ms</output></label
           >
-          <input
+          <div class="trimWheel">
+            <button type="button" id="trimEarlier" aria-label="Advance this speaker by 5 milliseconds">−</button>
+            <input
             id="spTrim"
             type="range"
             min="-250"
             max="250"
             step="5"
             value="0"
-          />
+          /><button type="button" id="trimLater" aria-label="Delay this speaker by 5 milliseconds">+</button>
+          </div>
           <p>
             Move left if this speaker sounds late. Move right if it sounds
             early.
           </p>
           <p id="spStats"></p>
+        </div>
+        <div id="speakerMeters" hidden>
+          <div class="sectionTitle"><h2>Speaker signals</h2><span>RMS · dBFS</span></div>
+          <div class="card" id="channelRows"></div>
         </div>
         <div id="cinemaHost" hidden>
           <div class="sectionTitle">
@@ -291,7 +303,7 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>4.1.0</dd>
+            <dd>5.0.0</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
@@ -328,6 +340,7 @@
     <script src="video.js"></script>
     <script src="surround.js"></script>
     <script src="workspace.js"></script>
+    <script src="meters.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

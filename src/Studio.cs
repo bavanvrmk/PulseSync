@@ -25,6 +25,7 @@ sealed class Studio
     readonly Discovery discovery = new Discovery();
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
+    readonly OutputMeter outputMeter = new OutputMeter();
     Room room;
     string joinedId;
     SpeakerHub speakerHub;
@@ -94,6 +95,7 @@ sealed class Studio
         {
             closed = true;
             timer.Stop();
+            outputMeter.Dispose();
             CloseSurround();
             if (room != null)
                 room.Dispose();
@@ -351,6 +353,11 @@ sealed class Studio
         string value = data.ContainsKey("value") ? Convert.ToString(data["value"]) : "";
         switch (op)
         {
+        case "levels":
+            if (win.WindowState != WindowState.Minimized)
+                Emit(new { type = "levels", scope, page = value, output = value == "playback" ? outputMeter.Read() : null,
+                           channels = value == "surround" && speakerHub != null ? speakerHub.ReadLevels() : null });
+            break;
         case "ready":
             ready = true;
             State();

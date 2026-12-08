@@ -28,7 +28,9 @@ function request(line) {
 }
 const player = new SharedPlayer(request, now);
 const surround = new SurroundOutput(post);
+const signals = new SignalDisplay();
 function receive(data) {
+  if (data.type === "levels") { signals.receive(data); return; }
   if (data.type === "pcm") {
     if (data.scope === state.scope) surround.block(data);
     return;
@@ -118,6 +120,8 @@ function row(where, icon, title, hint, control) {
 }
 function render() {
   surround.render(state);
+  signals.configure();
+  document.querySelector(".session").dataset.role = state.role;
   workspace.update();
   $("browse").hidden = state.role !== "local" || tab === "sessions";
   $("browse").textContent = state.rooms.length
@@ -159,7 +163,12 @@ function render() {
     : state.role === "local" ? "Control selected sources on this device."
     : "Control selected sources across the room.";
   $("toggle").textContent = state.playing ? "Pause all" : "Play all";
-  $("toggle").classList.toggle("playing", state.playing);
+  const toggle = $("toggle");
+  const wasPlaying = toggle.classList.contains("playing");
+  toggle.classList.toggle("playing", !!state.playing);
+  if (wasPlaying !== !!state.playing && tab === "playback" &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    toggle.animate([{transform:"scale(.97)"}, {transform:"scale(1)"}], {duration:110});
   $("toggle").disabled = state.role === "joining" || localIdle;
   const rs = JSON.stringify(state.rooms) + state.role;
   if (rs !== roomKey) {

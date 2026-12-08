@@ -22,6 +22,39 @@ sealed class SpeakerHub : IDisposable
     }
     readonly object gate = new object();
     readonly List<Sink> sinks = new List<Sink>();
+    // Keep references to already decoded blocks. Level calculations run on the UI reader.
+    readonly Block[] history = new Block[256];
+    int cursor;
+    long monitorUntil;
+    public double[] ReadLevels()
+    {
+        long now = Room.Now;
+        Block current = null;
+        Interlocked.Exchange(ref monitorUntil, now + 3000);
+        int end = Volatile.Read(ref cursor), generation = Volatile.Read(ref epoch);
+        for (int n = 0; n < history.Length; n++)
+        {
+            var b = Volatile.Read(ref history[(end - 1 - n) & 255]);
+            if (b == null || b.Epoch != generation) break;
+            if (b.Due > now) continue;
+            if (now < b.Due + b.Channels[0].Length / 96.0) current = b;
+            break;
+        }
+        var levels = new double[6];
+        if (current != null)
+            for (int c = 0; c < 6; c++)
+            {
+                var bytes = current.Channels[c];
+                double sum = 0;
+                for (int i = 0; i < bytes.Length; i += 2)
+                {
+                    double v = (short)(bytes[i] | bytes[i+1] << 8) / 32768.0;
+                    sum += v * v;
+                }
+                levels[c] = Math.Sqrt(sum / (bytes.Length / 2));
+            }
+        return levels;
+    }
     int epoch;
     bool closed;
     double low;
@@ -64,9 +97,14 @@ sealed class SpeakerHub : IDisposable
     {
         lock (gate)
         {
-            if (closed || sinks.Count == 0)
+            if (closed || (sinks.Count == 0 && Room.Now > Interlocked.Read(ref monitorUntil)))
                 return;
             var block = new Block { Due = due, Epoch = epoch, Channels = Split(pcm, channels, ref low) };
+            if (Room.Now <= Interlocked.Read(ref monitorUntil))
+            {
+                Volatile.Write(ref history[cursor & 255], block);
+                Volatile.Write(ref cursor, unchecked(cursor + 1));
+            }
             foreach (var sink in sinks)
             {
                 while (sink.Blocks.Count > 0 &&
@@ -82,6 +120,8 @@ sealed class SpeakerHub : IDisposable
     {
         lock (gate)
         {
+            Array.Clear(history, 0, history.Length);
+            cursor = 0;
             epoch++;
             low = 0;
             foreach (var sink in sinks)

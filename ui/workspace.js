@@ -299,6 +299,16 @@ class Workspace {
   }
   drawQueue() {
     const rows = $("playlistRows");
+    const visible = tab === "youtube" && !document.hidden;
+    const motion = visible && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const previous = new Map();
+    if (motion) {
+      for (const row of rows.querySelectorAll("[data-track]"))
+        previous.set(row.dataset.track, row.getBoundingClientRect().top);
+    }
+    const focused = document.activeElement;
+    const track = focused?.closest("[data-track]")?.dataset.track;
+    const action = focused?.textContent;
     rows.replaceChildren();
     $("queueCount").textContent = this.ids.length + " / 64";
     if (!this.ids.length)
@@ -312,6 +322,7 @@ class Workspace {
         this.titles.get(id) || "YouTube video · " + id,
         (id === this.current ? "Selected · " : "") + "Track " + (i + 1),
       );
+      r.dataset.track = id;
       if (id === this.current) r.classList.add("current");
       for (const [label, op, disabled] of [
         ["Play", "pick", false],
@@ -331,6 +342,18 @@ class Workspace {
             (i + 1),
         );
       rows.append(r);
+      if (track === id)
+        [...actions.children].find(b => b.textContent === action && !b.disabled)?.focus({preventScroll:true});
+    }
+    if (motion) {
+      const moves = [...rows.children].map(row => [row, previous.get(row.dataset.track),
+        row.getBoundingClientRect().top]);
+      for (const [row, before, after] of moves) {
+        if (before === after) continue;
+        const from = before === undefined ? 4 : before - after;
+        row.animate([{ transform: "translateY(" + from + "px)" }, { transform: "none" }],
+          {duration: 150, easing: "ease-out"});
+      }
     }
   }
   async lookupTitles() {

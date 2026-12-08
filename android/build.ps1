@@ -1,4 +1,5 @@
-param([string]$Sdk=$env:ANDROID_HOME,[string]$Output="$PSScriptRoot/../PulseSync-Android.apk")
+param([string]$Sdk=$env:ANDROID_HOME,[string]$Output="$PSScriptRoot/../PulseSync-Android.apk",
+      [string]$SigningKeyStore,[string]$SigningAlias)
 $ErrorActionPreference='Stop'
 if(!$Sdk){$Sdk="$env:LOCALAPPDATA/Android/Sdk"}
 $androidJar=Join-Path $Sdk 'platforms/android-35/android.jar'
@@ -20,11 +21,20 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=[IO.Compression.ZipFile]::Open("$work/unsigned.apk",[IO.Compression.ZipArchiveMode]::Update)
 try{[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$dex/classes.dex",'classes.dex') | Out-Null}finally{$zip.Dispose()}
 Run "$tools/zipalign.exe" @('-f','4',"$work/unsigned.apk","$work/aligned.apk")
-$key="$env:USERPROFILE/.android/debug.keystore"
-if(!(Test-Path $key)){
-    New-Item -Type Directory -Force (Split-Path $key) | Out-Null
-    Run keytool @('-genkeypair','-keystore',$key,'-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=Android Debug,O=Android,C=US')
+if ($SigningKeyStore) {
+    if (!$SigningAlias -or !$env:PULSESYNC_STORE_PASSWORD -or !$env:PULSESYNC_KEY_PASSWORD) {
+        throw 'Supply SigningAlias and set PULSESYNC_STORE_PASSWORD and PULSESYNC_KEY_PASSWORD.'
+    }
+    $signing = @('--ks', (Resolve-Path -LiteralPath $SigningKeyStore).Path, '--ks-key-alias', $SigningAlias,
+                 '--ks-pass', 'env:PULSESYNC_STORE_PASSWORD', '--key-pass', 'env:PULSESYNC_KEY_PASSWORD')
+} else {
+    $key="$env:USERPROFILE/.android/debug.keystore"
+    if(!(Test-Path $key)){
+        New-Item -Type Directory -Force (Split-Path $key) | Out-Null
+        Run keytool @('-genkeypair','-keystore',$key,'-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=Android Debug,O=Android,C=US')
+    }
+    $signing = @('--ks',$key,'--ks-pass','pass:android','--key-pass','pass:android')
 }
-Run "$tools/apksigner.bat" @('sign','--ks',$key,'--ks-key-alias','androiddebugkey','--ks-pass','pass:android','--key-pass','pass:android','--v4-signing-enabled','false','--out',$Output,"$work/aligned.apk")
+Run "$tools/apksigner.bat" (@('sign') + $signing + @('--v4-signing-enabled','false','--out',$Output,"$work/aligned.apk"))
 Run "$tools/apksigner.bat" @('verify','--verbose',$Output)
 
