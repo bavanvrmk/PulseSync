@@ -24,11 +24,17 @@ Discovery uses UDP port 45816 and authenticated playback messages use a host-ass
 
 ## Watch YouTube together
 
-Open **YouTube** on every participating device. Paste an embeddable YouTube video link or ID, choose **Load video**, then **Play video**. Anyone watching can pause or seek. Mute is local to the device. Keep the video tab open while watching. Leaving the tab removes that device from the group of viewers.
+Open **YouTube** on every participating device. Paste a video ID, video link or public playlist URL, choose **Add to playlist**, then **Play video**. Participants can play, reorder and remove entries. The next track starts through the same shared buffering check. The queue holds up to 64 distinct videos. The host’s queue is saved locally between sessions. Anyone watching can pause or seek. Mute is local to the device. Keep the video tab open while watching. Leaving the tab removes that device from the group of viewers.
 
 The host maintains a playback clock and a numbered playback state. Devices prepare the shared position and report readiness. When a viewer stalls, the group holds at a common position, then resumes on a shared deadline after every active viewer is ready. Late joins and seeks use the same mechanism. An unavailable video or interrupted connection can still interrupt viewing. Load another video or leave the tab on a device that cannot play it.
 
 System audio sources use each player's operating-system media controls. They keep their own tracks and positions. The shared YouTube player additionally coordinates video positions and buffering.
+
+## Room presets and preferences
+
+On the host, open **Room presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and connected PulseSync 4 receivers, plus session privacy and the VLC buffer. Apply a preset from a local session to host a new room. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing session keeps that session’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
+
+Open **Settings** to choose the opening page, default VLC buffer and access for new sessions. **About** shows the installed version, platform and supported playback roles. Desktop navigation uses the sidebar. On smaller screens use the page selector beside the PulseSync logo.
 
 ## Build and verify
 

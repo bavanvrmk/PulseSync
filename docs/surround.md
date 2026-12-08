@@ -2,7 +2,7 @@
 
 Use one Windows x64 PC as the video host. Each participating Windows PC or Android device feeds one speaker position through its selected system audio output. The host can also supply a speaker. For discrete 5.1, use a file with a six-channel soundtrack and connect six speaker outputs.
 
-1. Install **64-bit VLC 3** in the standard Windows location, `Program Files\VideoLAN\VLC`, on the host. Install PulseSync 3 on every device. Receivers only need PulseSync.
+1. Install **64-bit VLC 3** in the standard Windows location, `Program Files\VideoLAN\VLC`, on the host. Install the current PulseSync release on every device. Receivers only need PulseSync.
 2. Connect the devices to the same LAN. In PulseSync, choose **Host session** on the Windows PC. Each receiver opens **Sessions** and joins that host. Private room codes work for surround playback.
 3. Open **Surround** on each receiver. Choose **Front left**, **Front right**, **Center**, **Subwoofer (LFE)**, **Surround left**, or **Surround right**, then choose **Connect speaker**. Repeat on the host if it should supply a channel. The host lists connected positions and the number of devices assigned to each.
 4. Choose **Test speaker positions**. The host sends a short tone to each position in the order listed above. A missing tone identifies an unassigned, muted or disconnected speaker. Assigning multiple devices to one position duplicates that channel.
