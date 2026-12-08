@@ -354,7 +354,10 @@ sealed class Room : IDisposable
                     {
                         BroadcastCount();
                         if (!stopped && VideoRequest != null)
+                        {
+                            VideoRequest(id, "device-left");
                             VideoRequest(id, "leave");
+                        }
                     }
                 }
                 Interlocked.Decrement(ref pending);

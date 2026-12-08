@@ -25,6 +25,7 @@ public final class Main extends Activity {
     final Set<String> excluded = new HashSet<>();
     Discovery discovery;
     Room room;
+    String joinedId;
     SurroundSpeaker speaker;
     String speakerStatus = "Off";
     int speakerChannel = -1, speakerTrim = 0, speakerVersion;
@@ -51,7 +52,7 @@ public final class Main extends Activity {
         super.onCreate(saved);
         view = new WebView(this);
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-        frame.setBackgroundColor(Color.rgb(26, 25, 43));
+        frame.setBackgroundColor(Color.rgb(20, 35, 49));
         frame.addView(view);
         setContentView(frame);
         frame.setOnApplyWindowInsetsListener((v, in) -> {
@@ -78,8 +79,8 @@ public final class Main extends Activity {
                     return null;
                 String path = u.getPath();
                 if (path == null
-                    || !path.matches(
-                        "/(index\\.html|app\\.css|app\\.js|coord\\.js|surround\\.js|video\\.js)"))
+                    || !path.matches("/(index\\.html|app\\.css|app\\.js|workspace\\.js|coord\\.js|"
+                                     + "surround\\.js|video\\.js)"))
                     return new WebResourceResponse("text/plain", "utf-8", null);
                 try {
                     return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"
@@ -242,6 +243,10 @@ public final class Main extends Activity {
         }));
     }
     void leave() {
+        if (joinedId != null && discovery != null) {
+            discovery.rooms.remove(joinedId);
+            joinedId = null;
+        }
         stopSpeaker();
         stopService(new Intent(this, SessionService.class));
         seq++;
@@ -389,6 +394,7 @@ public final class Main extends Activity {
                 Room r = bind(l.access.equals("private") ? Room.privateKey(d.optString("code"))
                                                          : Room.unhex(l.access));
                 role = "joining";
+                joinedId = l.id;
                 name = l.name;
                 note = "Connecting…";
                 r.join(l.ip, l.port);

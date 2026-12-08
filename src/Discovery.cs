@@ -161,6 +161,10 @@ sealed class Discovery : IDisposable
         {
         }
     }
+    public void Forget(string id)
+    {
+        lock (gate) found.Remove(id);
+    }
     public Listing[] List()
     {
         lock (gate)

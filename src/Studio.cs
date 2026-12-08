@@ -26,6 +26,7 @@ sealed class Studio
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
     Room room;
+    string joinedId;
     SpeakerHub speakerHub;
     VlcSurround cinema;
     SpeakerLink speaker;
@@ -158,6 +159,11 @@ sealed class Studio
     }
     void Leave()
     {
+        if (joinedId != null)
+        {
+            discovery.Forget(joinedId);
+            joinedId = null;
+        }
         ++sequence;
         CloseSurround();
         var old = room;
@@ -386,6 +392,7 @@ sealed class Studio
                                                  : Discovery.ParseKey(target.access);
             var r = Bind(key);
             role = "joining";
+            joinedId = target.id;
             label = target.name;
             note = "Connecting…";
             r.Join(target.address, target.port);

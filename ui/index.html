@@ -12,12 +12,56 @@
       <div class="brand">
         <i class="mark"><b></b><b></b><b></b><b></b><b></b></i>PulseSync
       </div>
-      <nav aria-label="Workspace">
-        <button class="active" data-tab="playback"><i>≋</i>Playback</button
-        ><button data-tab="youtube"><i>▷</i>YouTube</button
-        ><button data-tab="surround"><i>◉</i>Surround</button
-        ><button data-tab="sessions"><i>◎</i>Sessions</button>
+      <nav aria-label="Main navigation">
+        <small class="navgroup">Workspace</small
+        ><button data-tab="playback" class="active" aria-current="page">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 12h3l3-7 5 14 3-7h4" /></svg
+          >Playback</button
+        ><button data-tab="youtube">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 5h16v14H4z M10 9l5 3-5 3z" /></svg
+          >YouTube</button
+        ><button data-tab="surround">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M4 3h16v18H4z M10 7h4 M8 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"
+            /></svg
+          >Surround</button
+        ><button data-tab="sessions">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4h12v9H3z M9 16h12V8h-3 M7 16v2h4" /></svg
+          >Sessions</button
+        ><button data-tab="presets">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"
+            /></svg
+          >Room presets</button
+        ><small class="navgroup">Application</small
+        ><button data-tab="settings">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M3 6h9m4 0h5 M3 12h2m4 0h12 M3 18h11m4 0h3 M12 3v6 M7 9v6 M16 15v6"
+            /></svg
+          >Settings</button
+        ><button data-tab="about">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 11v6 M12 7v1"
+            /></svg
+          >About
+        </button>
       </nav>
+      <select id="mobilePage" aria-label="Navigate to page">
+        <option value="playback">Playback</option>
+        <option value="youtube">YouTube</option>
+        <option value="surround">Surround</option>
+        <option value="sessions">Sessions</option>
+        <option value="presets">Room presets</option>
+        <option value="settings">Settings</option>
+        <option value="about">About</option>
+      </select>
       <div class="sidefoot">
         <span class="dot"></span><span id="platform">This device</span>
       </div>
@@ -25,7 +69,7 @@
     <main>
       <header>
         <div>
-          <small id="crumb">WORKSPACE / PLAYBACK</small>
+          <small id="crumb">Workspace</small>
           <h1 id="title">Playback studio</h1>
         </div>
         <button id="hostBtn" class="primary">＋ Host session</button>
@@ -44,7 +88,7 @@
         <div class="hero">
           <canvas id="wave"></canvas>
           <div>
-            <small>MASTER TRANSPORT</small>
+            <small>Group playback</small>
             <h2 id="transport">Ready to play</h2>
             <p id="selected">Selected audio sources</p>
             <button id="toggle" class="transport">▶　Play all</button>
@@ -145,15 +189,17 @@
           <span class="pill" id="vstatus">Idle</span>
         </div>
         <form id="videoForm" class="card formcard">
-          <label for="url">YouTube link or video ID</label>
+          <label for="url">Video or playlist link</label>
           <div class="inputrow">
             <input
               id="url"
-              placeholder="Paste a YouTube link"
+              placeholder="Paste a YouTube video or playlist URL"
               required
-            /><button class="primary">Load video</button>
+            /><button class="primary">Add to playlist</button>
           </div>
         </form>
+        <p id="queueFeedback" role="status"></p>
+        <div id="importPreview" hidden></div>
         <div id="screen">
           <div id="mount"></div>
           <div id="placeholder">▷</div>
@@ -174,6 +220,88 @@
         <p id="videoNote" role="status">
           Open this tab on each device that should play the video.
         </p>
+        <div class="sectionTitle">
+          <h2>Playlist</h2>
+          <span id="queueCount"></span>
+        </div>
+        <div id="playlistRows" class="card"></div>
+      </section>
+      <section id="presets" hidden>
+        <div class="sectionTitle"><h2>Saved rooms</h2></div>
+        <form id="presetForm" class="card panel">
+          <label for="presetName">Preset name</label>
+          <div class="inputrow">
+            <input
+              id="presetName"
+              maxlength="40"
+              required
+              placeholder="Living room"
+            /><button class="primary">Save current setup</button>
+          </div>
+          <p>
+            Save speaker assignments, timing adjustments, the VLC buffer and the
+            room’s access setting. Save from the host to include connected
+            receivers.
+          </p>
+        </form>
+        <div id="presetRows" class="card"></div>
+        <p id="presetFeedback" role="status"></p>
+      </section>
+      <section id="settings" hidden>
+        <div class="sectionTitle"><h2>Preferences</h2></div>
+        <form id="prefs" class="card panel">
+          <div class="field">
+            <label for="startupPage">Opening page</label
+            ><select id="startupPage"></select>
+          </div>
+          <div class="field">
+            <label for="bufferDefault">Default VLC buffer</label
+            ><select id="bufferDefault">
+              <option value="500">500 milliseconds</option>
+              <option value="1000">1 second</option>
+              <option value="1800">1.8 seconds</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="privateDefault">New session access</label
+            ><select id="privateDefault">
+              <option value="public">Public on this network</option>
+              <option value="private">Require a private code</option>
+            </select>
+          </div>
+          <button class="primary">Save preferences</button>
+        </form>
+        <p id="prefsFeedback" role="status"></p>
+      </section>
+      <section id="about" hidden>
+        <div class="sectionTitle"><h2>Product information</h2></div>
+        <div class="card panel">
+          <div class="product">
+            <i class="mark" aria-hidden="true"
+              ><b></b><b></b><b></b><b></b><b></b
+            ></i>
+            <div>
+              <h2>PulseSync</h2>
+              <p>Network media and surround playback</p>
+            </div>
+          </div>
+          <dl>
+            <dt>Version</dt>
+            <dd>4.0.0</dd>
+            <dt>Platform</dt>
+            <dd id="aboutPlatform"></dd>
+            <dt>Surround host</dt>
+            <dd>Windows x64 with VLC 3</dd>
+            <dt>Receivers</dt>
+            <dd>Windows and Android</dd>
+            <dt>Session discovery</dt>
+            <dd>Local network · UDP 45816</dd>
+          </dl>
+          <p>
+            Room presets and preferences are saved on this device. YouTube
+            playback requires an internet connection.
+          </p>
+        </div>
       </section>
       <p id="notice" role="status"></p>
     </main>
@@ -195,6 +323,7 @@
     <script src="coord.js"></script>
     <script src="video.js"></script>
     <script src="surround.js"></script>
+    <script src="workspace.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

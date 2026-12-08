@@ -30,12 +30,6 @@ class SharedPlayer {
     };
     this.msg = (t) => (document.getElementById("videoNote").textContent = t);
     window.onYouTubeIframeAPIReady = () => this.create();
-    document.getElementById("videoForm").onsubmit = (e) => {
-      e.preventDefault();
-      const id = this.videoId(document.getElementById("url").value);
-      if (id) this.send("load " + id);
-      else this.msg("Enter a YouTube video link or an 11-character video ID.");
-    };
     document.getElementById("vtoggle").onclick = () => {
       if (!this.current) return;
       if (this.blocked) {
@@ -156,6 +150,7 @@ class SharedPlayer {
   }
   receive(line) {
     if (!this.active) return;
+    if(line.startsWith("- ")){this.reset();return;}
     const [id, e, mode, pos, at, waiting] = line.split(" ");
     if (
       id === "-" ||

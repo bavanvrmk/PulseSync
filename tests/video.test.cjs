@@ -63,3 +63,45 @@ test("pause, replacing a video and seeking invalidate stale ready events", () =>
   room.input("1", "leave");
   assert.equal(room.mode, "pause");
 });
+test("playlist mutations, late join and end events preserve one shared order", () => {
+  const frames = [],
+    r = new VideoRoom(
+      () => 500,
+      (v) => frames.push(v),
+    );
+  const a = "abcdefghijk",
+    b = "0123456789_",
+    c = "zyxwvutsrqp";
+  r.input("guest", "append " + a);
+  assert.deepEqual(r.items, []);
+  r.input("host", "watch");
+  r.input("host", ["append", a, b, c, a].join(" "));
+  assert.deepEqual(r.items, [a, b, c]);
+  assert.equal(r.video, a);
+  assert.equal(r.mode, "pause");
+  r.input("host", "up " + c);
+  r.input("phone", "watch");
+  assert.ok(frames.includes("list items " + [a, c, b].join(" ")));
+  r.input("phone", "play");
+  const epoch = r.epoch;
+  r.input("host", "ready " + epoch);
+  r.input("phone", "ready " + epoch);
+  r.input("phone", "end " + epoch);
+  assert.equal(r.video, c);
+  assert.equal(r.mode, "wait");
+  r.input("host", "end " + epoch);
+  assert.equal(r.video, c);
+  r.input("host", "drop " + c);
+  assert.equal(r.video, b);
+  assert.equal(r.mode, "pause");
+  r.input("host", "pick " + a);
+  assert.equal(r.video, a);
+  r.input("host", "drop " + a);
+  r.input("host", "drop " + b);
+  assert.equal(r.mode, "idle");
+  assert.deepEqual(r.items, []);
+  for (let i = 0; i < 80; i++)
+    r.input("host", "add " + String(i).padStart(11, "0"));
+  assert.equal(r.items.length, 64);
+  assert.ok(frames.every((f) => f.length <= 115));
+});

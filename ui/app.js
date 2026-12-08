@@ -17,7 +17,8 @@ function post(op, value, extra = {}) {
 }
 const now = () => performance.now() + offset;
 function publish(line) {
-  player.receive(line);
+  if (line.startsWith("list ")) workspace.listFrame(line);
+  else player.receive(line);
   if (state.role === "host") post("publish", line);
 }
 let coordinator = new VideoRoom(now, publish);
@@ -39,16 +40,20 @@ function receive(data) {
     state = data;
     offset = data.clock - performance.now();
     if (changed) {
+      workspace.newRoom();
       surround.flush();
       coordinator = new VideoRoom(now, publish);
       player.reset();
       if (tab === "youtube") player.enter();
     }
     render();
-  } else if (data.type === "request" && state.role === "host")
-    coordinator.input(data.id, data.msg);
-  else if (data.type === "video" && state.role === "guest")
-    player.receive(data.msg);
+  } else if (data.type === "request" && state.role === "host") {
+    if (!workspace.memberMessage(data.id, data.msg))
+      coordinator.input(data.id, data.msg);
+  } else if (data.type === "video" && state.role === "guest") {
+    if (data.msg.startsWith("list ")) workspace.listFrame(data.msg);
+    else if (!workspace.restoreMessage(data.msg)) player.receive(data.msg);
+  }
 }
 if (window.chrome?.webview)
   window.chrome.webview.addEventListener("message", (e) => receive(e.data));
@@ -61,7 +66,10 @@ window.addEventListener("message", (e) => {
 });
 function tabs(name) {
   if (name === tab) return;
-  if (tab === "youtube") player.leave();
+  if (tab === "youtube") {
+    workspace.cancelImport?.();
+    player.leave();
+  }
   tab = name;
   for (const button of document.querySelectorAll("[data-tab]")) {
     const active = button.dataset.tab === name;
@@ -74,8 +82,18 @@ function tabs(name) {
     youtube: "YouTube sync",
     sessions: "Sessions",
     surround: "Surround studio",
+    presets: "Room presets",
+    settings: "Settings",
+    about: "About PulseSync",
   }[name];
-  $("crumb").textContent = "WORKSPACE / " + name.toUpperCase();
+  $("crumb").textContent = ["settings", "about"].includes(name)
+    ? "Application"
+    : "Workspace";
+  $("mobilePage").value = name;
+  document.querySelector(".session").hidden = ["about", "settings"].includes(
+    name,
+  );
+  window.scrollTo(0, 0);
   if (name === "youtube") player.enter();
   if (name === "sessions") post("refresh");
   if (name === "playback") draw();
@@ -104,6 +122,7 @@ function row(where, icon, title, hint, control) {
 }
 function render() {
   surround.render(state);
+  workspace.update();
   $("browse").hidden = state.role !== "local" || tab === "sessions";
   $("browse").textContent = state.rooms.length
     ? state.rooms.length + " nearby"
@@ -197,7 +216,7 @@ function promptDialog(room) {
     : "Devices on your local network will find this session automatically.";
   $("privacy").hidden = !!room;
   $("codeLabel").hidden = !room;
-  $("private").checked = false;
+  $("private").checked = workspace.settings.private;
   $("pin").value = "";
   $("pin").required = !!room;
   $("confirm").textContent = room ? "Join session" : "Start session";
@@ -236,11 +255,11 @@ function draw() {
   canvas.height = h * d;
   const c = canvas.getContext("2d");
   c.scale(d, d);
-  const start = w * 0.4;
+  const start = w * (w < 420 ? 0.58 : 0.4);
   for (let j = 0; j < 54; j++) {
     const k = j / 53;
     c.beginPath();
-    c.strokeStyle = "hsla(" + (246 + 45 * k) + ",95%,76%,.44)";
+    c.strokeStyle = "hsla(" + (158 + 36 * k) + ",64%,73%,.48)";
     for (let x = 0; x <= 1.005; x += 0.008) {
       const amp = Math.sin(x * Math.PI);
       const y =
@@ -257,4 +276,6 @@ function draw() {
   }
 }
 new ResizeObserver(draw).observe($("wave"));
+const workspace = new Workspace();
+tabs(workspace.settings.start);
 post("ready");

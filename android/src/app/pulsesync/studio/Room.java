@@ -204,6 +204,7 @@ final class Room implements Closeable {
             synchronized (this) {
                 if (peers.remove(id) != null && !stopped) {
                     counts();
+                    event.video(id, "device-left");
                     event.video(id, "leave");
                 }
             }
