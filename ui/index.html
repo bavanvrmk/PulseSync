@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
+    <a id="crumb" class="skip" href="#title">Skip to content</a>
     <aside>
       <div class="brand">
         <i class="mark"><b></b><b></b><b></b><b></b><b></b></i>PulseSync
@@ -63,19 +64,18 @@
         <option value="about">About</option>
       </select>
       <div class="sidefoot">
-        <span class="dot"></span><span id="platform">This device</span>
+        <span id="platform">This device</span>
       </div>
     </aside>
     <main>
       <header>
         <div>
-          <small id="crumb">Workspace</small>
-          <h1 id="title">Playback studio</h1>
+          <h1 id="title" tabindex="-1">Playback</h1>
         </div>
-        <button id="hostBtn" class="primary">＋ Host session</button>
+        <button id="hostBtn" class="primary">Host session</button>
       </header>
       <div class="session">
-        <span class="sessionIcon">◎</span>
+
         <div>
           <strong id="label">Local session</strong>
           <p id="roomSub">On this device</p>
@@ -86,13 +86,17 @@
       </div>
       <section id="playback">
         <div class="hero">
-          <canvas id="wave"></canvas>
+
           <div>
-            <small>Group playback</small>
-            <h2 id="transport">Ready to play</h2>
-            <p id="selected">Selected audio sources</p>
-            <button id="toggle" class="transport">▶　Play all</button>
+            <span class="transportLabel">Group playback</span>
+            <h2 id="transport">Connecting…</h2>
+            <p id="selected">Reading playback state…</p>
+            <button id="toggle" class="transport" disabled>Play all</button>
           </div>
+          <dl id="wave" class="readouts">
+            <div><dt>Room devices</dt><dd id="roomDevices">–</dd></div>
+            <div><dt>Local sources</dt><dd id="localSources">–</dd></div>
+          </dl>
         </div>
         <div class="sectionTitle">
           <h2>Audio sources</h2>
@@ -166,7 +170,7 @@
       <section id="sessions" hidden>
         <div class="sectionTitle">
           <h2>Nearby sessions</h2>
-          <button id="refresh">↻　Refresh</button>
+          <button id="refresh">Refresh</button>
         </div>
         <div id="rooms" class="card"></div>
         <details id="legacy">
@@ -193,7 +197,7 @@
           <div class="inputrow">
             <input
               id="url"
-              placeholder="Paste a YouTube video or playlist URL"
+              placeholder="Paste a YouTube link"
               required
             /><button class="primary">Add to playlist</button>
           </div>
@@ -287,7 +291,7 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>4.0.0</dd>
+            <dd>4.1.0</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
@@ -305,7 +309,7 @@
       </section>
       <p id="notice" role="status"></p>
     </main>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="dialogTitle" aria-describedby="dialogHint">
       <form id="dialogForm">
         <h2 id="dialogTitle"></h2>
         <p id="dialogHint"></p>

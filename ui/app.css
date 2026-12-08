@@ -109,14 +109,6 @@ nav i {
   font-size: 14px;
   color: #cccadb;
 }
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background: #83dcb0;
-  border-radius: 100%;
-  margin-right: 8px;
-}
 main {
   margin-left: 186px;
   padding: 36px clamp(20px, 4vw, 64px);
@@ -174,7 +166,6 @@ h2 {
   margin: 22px 0 16px;
   padding: 13px 17px;
 }
-.sessionIcon,
 .tile {
   width: 38px;
   height: 38px;
@@ -214,16 +205,6 @@ h2 {
   color: white;
   border-radius: 16px;
   padding: 25px 28px 26px;
-}
-.hero canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-}
-.hero small {
-  color: #bcb1da;
 }
 .hero h2 {
   font-size: clamp(29px, 4vw, 42px);
@@ -307,7 +288,7 @@ form label {
 }
 input[type="checkbox"],
 input[type="range"] {
-  accent-color: #6952cf;
+  accent-color: #206569;
 }
 .formcard {
   padding: 4px 16px 16px;
@@ -317,6 +298,7 @@ input[type="range"] {
   background: #181627;
   border-radius: 12px;
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 16/9;
   min-height: 200px;
   position: relative;
@@ -440,9 +422,6 @@ dialog p {
   .videoControls {
     gap: 6px;
   }
-  .hero canvas {
-    opacity: 0.7;
-  }
   .session {
     gap: 7px;
   }
@@ -532,8 +511,7 @@ nav {
 }
 .navgroup {
   font-family: inherit;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: #a2b8c7;
   font-size: 11px;
   padding: 10px 12px;
@@ -577,9 +555,6 @@ main {
 .hero {
   background: #172d39;
 }
-.hero small {
-  color: #abd7d0;
-}
 .hero p {
   color: #cbdbdf;
 }
@@ -587,7 +562,6 @@ main {
   background: #9ce2d4;
   color: #163535;
 }
-.sessionIcon,
 .tile {
   background: #e3f1ef;
   color: #276c6d;
@@ -598,17 +572,11 @@ main {
   border-radius: 12px;
 }
 .session {
-  box-shadow: 0 2px 7px #19354b08;
+  box-shadow: none;
 }
 .pill {
   background: #edf3f4;
   color: #365258;
-}
-#crumb {
-  font-family: inherit;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #556b76;
 }
 .sidefoot {
   border-top: 1px solid #344552;
@@ -779,4 +747,77 @@ select {
   .entry .tools {
     max-width: 100%;
   }
+}
+
+/* Playback transport and its live room readouts. */
+.skip {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 2;
+  padding: 12px;
+  background: white;
+  color: #17484a;
+  transform: translateY(-160%);
+}
+.skip:focus { transform: none; }
+aside { overflow-y: auto; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 8px;
+}
+.transportLabel { color: #a9ccc9; font-size: 14px; font-weight: 600; }
+.transport {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+.transport::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-block: 6px solid transparent;
+  border-left: 9px solid currentColor;
+}
+.transport.playing::before {
+  width: 5px;
+  height: 12px;
+  border: 0;
+  border-inline: 3px solid currentColor;
+}
+.readouts { margin: 0; display: flex; }
+.readouts div { padding-inline: clamp(12px, 2vw, 28px); border-left: 1px solid #4c666d; }
+.readouts dt { font-size: 13px; color: #bcd3d4; }
+.readouts dd {
+  margin: 4px 0 0;
+  font: 500 clamp(28px, 4vw, 52px)/1.1 Consolas, monospace;
+  color: #b6eee1;
+}
+.session { background: transparent; border: 0; border-block: 1px solid #ccd7dc; border-radius: 0; padding-inline: 0; }
+.sectionTitle > span, #time, #cinemaTime, output { font-variant-numeric: tabular-nums; }
+.panel, .formcard { line-height: 1.5; }
+#settings, #about, #presets { max-width: 800px; }
+.row label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.row input[type=checkbox] { width: 18px; height: 18px; }
+#prefsFeedback:empty, #queueFeedback:empty, #presetFeedback:empty { margin: 0; }
+@media (max-width: 940px) {
+  .hero { grid-template-columns: 1fr; }
+  .readouts { border-top: 1px solid #4c666d; padding-top: 14px; gap: 24px; }
+  .readouts div { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; }
+  .readouts dd { margin: 0; font-size: 20px; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  button, select, .tools button, summary { min-height: 44px; }
+  .tools button { min-width: 44px; }
+}
+@media (max-width: 450px) {
+  .inputrow { flex-wrap: wrap; }
+  .inputrow > input, .inputrow > select { flex: 1 1 10rem; }
+  .inputrow > button { flex: 1 0 auto; }
+  .readouts { flex-wrap: wrap; gap: 8px 20px; }
+  .entry > div:first-child { flex-basis: 100%; }
 }

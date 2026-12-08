@@ -78,17 +78,14 @@ function tabs(name) {
     $(button.dataset.tab).hidden = !active;
   }
   $("title").textContent = {
-    playback: "Playback studio",
+    playback: "Playback",
     youtube: "YouTube sync",
     sessions: "Sessions",
-    surround: "Surround studio",
+    surround: "Surround",
     presets: "Room presets",
     settings: "Settings",
     about: "About PulseSync",
   }[name];
-  $("crumb").textContent = ["settings", "about"].includes(name)
-    ? "Application"
-    : "Workspace";
   $("mobilePage").value = name;
   document.querySelector(".session").hidden = ["about", "settings"].includes(
     name,
@@ -96,7 +93,6 @@ function tabs(name) {
   window.scrollTo(0, 0);
   if (name === "youtube") player.enter();
   if (name === "sessions") post("refresh");
-  if (name === "playback") draw();
   if (state.platform) render();
 }
 document
@@ -144,19 +140,27 @@ function render() {
   $("hostBtn").hidden =
     state.role !== "local" && !(state.role === "host" && state.code);
   $("hostBtn").textContent =
-    state.role === "host" ? "Copy code" : "＋ Host session";
+    state.role === "host" ? "Copy code" : "Host session";
   $("leave").hidden = state.role === "local";
   $("notice").textContent = state.note;
   $("permission").hidden = state.permission;
   $("legacy").hidden = state.platform !== "Windows";
   const n = state.sources.filter((s) => s.selected).length;
-  $("selected").textContent =
-    n + " selected source" + (n === 1 ? "" : "s") + " on this device";
+  $("roomDevices").textContent = state.count;
+  $("localSources").textContent = state.sources.length;
   $("selectedCount").textContent = n + " selected";
-  $("toggle").textContent = state.playing ? "Ⅱ　Pause all" : "▶　Play all";
-  $("toggle").disabled =
-    state.role === "joining" || (!n && state.role === "local");
-  $("transport").textContent = state.playing ? "Playing" : "Ready to play";
+  const localIdle = state.role === "local" && !n;
+  $("transport").textContent = state.role === "joining" ? "Connecting…"
+    : localIdle ? (state.sources.length ? "Select a source" : "No audio sources")
+    : state.playing ? "Playing" : "Ready to play";
+  $("selected").textContent = localIdle
+    ? (state.sources.length ? "Enable Sync beside a source below."
+      : state.permission ? "Start playback in a player with system media controls." : "Allow media access to get started.")
+    : state.role === "local" ? "Control selected sources on this device."
+    : "Control selected sources across the room.";
+  $("toggle").textContent = state.playing ? "Pause all" : "Play all";
+  $("toggle").classList.toggle("playing", state.playing);
+  $("toggle").disabled = state.role === "joining" || localIdle;
   const rs = JSON.stringify(state.rooms) + state.role;
   if (rs !== roomKey) {
     roomKey = rs;
@@ -194,7 +198,7 @@ function render() {
         list,
         state.permission ? "Waiting for media" : "Media access needed",
         state.permission
-          ? "Start audio in a player with system media controls. Its session will appear here."
+          ? "Detected players appear here. Use Sync to include one in group playback."
           : "Allow notification access for PulseSync to find and control active media sessions.",
       );
     for (const s of state.sources) {
@@ -202,6 +206,7 @@ function render() {
         check = element("input");
       check.type = "checkbox";
       check.checked = s.selected;
+      check.setAttribute("aria-label", "Sync " + (s.title || s.name));
       check.onchange = () => post("source", s.id, { selected: check.checked });
       label.append(check, document.createTextNode(" Sync"));
       row(list, "♫", s.title || s.name, s.name + " · " + s.status, label);
@@ -245,37 +250,6 @@ $("manualForm").onsubmit = (e) => {
   e.preventDefault();
   post("manual", $("invite").value.trim());
 };
-function draw() {
-  const canvas = $("wave");
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  if (!w || !h) return;
-  const d = Math.min(devicePixelRatio, 2);
-  canvas.width = w * d;
-  canvas.height = h * d;
-  const c = canvas.getContext("2d");
-  c.scale(d, d);
-  const start = w * (w < 420 ? 0.58 : 0.4);
-  for (let j = 0; j < 54; j++) {
-    const k = j / 53;
-    c.beginPath();
-    c.strokeStyle = "hsla(" + (158 + 36 * k) + ",64%,73%,.48)";
-    for (let x = 0; x <= 1.005; x += 0.008) {
-      const amp = Math.sin(x * Math.PI);
-      const y =
-        0.54 +
-        amp *
-          (0.28 * Math.sin(10 * x + 3.2 * k) +
-            0.19 * Math.cos(12 * x - 3.8 * k) +
-            0.24 * (k - 0.5));
-      const px = start + (w - start) * x;
-      if (!x) c.moveTo(px, h * y);
-      else c.lineTo(px, h * y);
-    }
-    c.stroke();
-  }
-}
-new ResizeObserver(draw).observe($("wave"));
 const workspace = new Workspace();
 tabs(workspace.settings.start);
 post("ready");
