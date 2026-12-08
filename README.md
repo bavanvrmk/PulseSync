@@ -13,6 +13,10 @@ PulseSync controls selected media players on Windows and Android over a local ne
 
 Use a Windows PC with 64-bit VLC 3 as the host. Windows and Android receivers each play an assigned speaker channel. PulseSync delays the picture while receivers buffer their audio. Connect the speakers in the **Surround** tab, run the position test, then open a local file on the host. [Surround setup and calibration](docs/surround.md)
 
+## Signal displays
+
+Playback on Windows shows the peak of the default multimedia output, including other apps. On an Android receiver it shows the RMS level of the selected PulseSync speaker channel. Surround shows the Windows host’s six routed channel levels and the connected receiver’s level. The marked timing control adjusts the speaker in 5 ms steps. The YouTube player and Android system media controls supply no audio samples for a source-specific meter. [Interface references and verification](docs/interface.md)
+
 ## Play together
 
 1. Connect the devices to the same LAN. Choose **Host session** on either platform. Public is the default. Select **Require a private code** to restrict entry.
@@ -32,14 +36,14 @@ System audio sources use each player's operating-system media controls. They kee
 
 ## Room presets and preferences
 
-On the host, open **Room presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and connected PulseSync 4 receivers, plus session privacy and the VLC buffer. Apply a preset from a local session to host a new room. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing session keeps that session’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
+On the host, open **Room presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and connected PulseSync 4 or newer receivers, plus session privacy and the VLC buffer. Apply a preset from a local session to host a new room. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing session keeps that session’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
 
 Open **Settings** to choose the opening page, default VLC buffer and access for new sessions. **About** shows the installed version, platform and supported playback roles. Desktop navigation uses the sidebar. On smaller screens use the page selector beside the PulseSync logo.
 
 ## Build and verify
 
 - Run `./build.ps1` from PowerShell on Windows with the Windows 10 or 11 SDK. The build downloads the pinned WebView2 SDK and embeds the interface and loader in the executable.
-- Run `./android/build.ps1` with JDK 17, Android SDK platform 35 and Build Tools 35.0.0. The script signs and verifies the APK with the development keystore. Use the same signing key for subsequent installs over this build.
+- Run `./android/build.ps1` with JDK 17, Android SDK platform 35 and Build Tools 35.0.0. The script signs and verifies the APK with the development keystore. Use the same signing key for subsequent installs over this build. For a separately signed distribution, pass `-SigningKeyStore` and `-SigningAlias` and set the `PULSESYNC_STORE_PASSWORD` and `PULSESYNC_KEY_PASSWORD` environment variables.
 - Run `node --test tests/video.test.cjs` for buffer recovery, stale acknowledgments, seeks and membership changes. Run `./tests/interop.ps1` on Windows with JDK 17 for authenticated Android/Windows transport checks in both hosting directions.
 
 ## Documentation

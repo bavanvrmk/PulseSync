@@ -57,6 +57,19 @@ class VlcSurroundTest
         using (var hub = new SpeakerHub()) using (var room = new Room(Wire.Random(16))) using (
             var player = new VlcSurround(hub, owner))
         {
+            Check(hub.ReadLevels().All(v => v == 0), "Silent meter starts at zero");
+            var tone = Enumerable.Range(0, 2400)
+                .Select(i => (short)(16384 * Math.Sin(i * Math.PI / 24))).ToArray();
+            hub.Audio(tone, 1, Room.Now);
+            Check(Math.Abs(hub.ReadLevels()[0] - Math.Sqrt(0.125)) < 0.001,
+                  "Half-scale sine reads -9.03 dBFS RMS");
+            hub.Reset();
+            Check(hub.ReadLevels().All(v => v == 0), "Reset clears the meter");
+            hub.Audio(tone, 1, Room.Now);
+            Check(hub.ReadLevels()[0] > 0.35, "Resumed samples move the meter");
+            await Task.Delay(75);
+            Check(hub.ReadLevels().All(v => v == 0), "Expired audio settles to zero");
+            hub.Reset();
             room.SpeakerStream += hub.Serve;
             room.Host("127.0.0.1");
             var probes = Enumerable.Range(0, 6)
