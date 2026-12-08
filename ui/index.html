@@ -9,10 +9,16 @@
   </head>
   <body>
     <a id="crumb" class="skip" href="#title">Skip to content</a>
-    <aside>
-      <div class="brand">
-        <i class="mark"><b></b><b></b><b></b><b></b><b></b></i>PulseSync
-      </div>
+      <header class="session" aria-label="Current session">
+
+        <div class="identity">
+          <strong id="label">Local session</strong>
+          <p><span id="platform">This device</span> · <span id="roomSub">Local playback</span></p>
+        </div>
+        <span class="pill" id="members">1 device</span
+        ><button id="browse" hidden>Find sessions</button
+        ><button id="leave" hidden>Leave</button>
+      </header>
       <nav aria-label="Main navigation">
         <small class="navgroup">Workspace</small
         ><button data-tab="playback" class="active" aria-current="page">
@@ -55,10 +61,6 @@
         </button>
         <button id="morePages" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4m3 0h4m3 0h4"/></svg>More</button>
       </nav>
-      <div class="sidefoot">
-        <span id="platform">This device</span>
-      </div>
-    </aside>
     <dialog id="moreSheet" aria-labelledby="moreTitle"><h2 id="moreTitle">More</h2>
       <div id="moreLinks"></div><button id="closeMore">Close</button></dialog>
     <main>
@@ -68,16 +70,6 @@
         </div>
         <button id="hostBtn" class="primary">Host session</button>
       </header>
-      <div class="session">
-
-        <div>
-          <strong id="label">Local session</strong>
-          <p id="roomSub">On this device</p>
-        </div>
-        <span class="pill" id="members">1 device</span
-        ><button id="browse" hidden>Find sessions</button
-        ><button id="leave" hidden>Leave</button>
-      </div>
       <section id="playback">
         <div class="hero">
 
@@ -89,7 +81,7 @@
           </div>
           <figure id="meterFace" hidden>
             <figcaption id="signalLabel">Output level</figcaption>
-            <div id="dialFace"></div>
+
             <canvas id="history" width="420" height="76" role="img" aria-label="Recent audio levels"></canvas>
             <button type="button" hidden id="enableLevels">Enable audio visualizer</button><div class="levelTrack"><i id="levelFill"></i></div>
             <output id="levelText" aria-live="off">Unavailable</output>
@@ -304,7 +296,7 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>5.1.0</dd>
+            <dd>5.2.0</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>

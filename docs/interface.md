@@ -19,14 +19,14 @@ VLC for Android keeps play/pause accessible from its player strip and provides q
 | About | Read version, platform, receiver and discovery information. |
 | Dialogs | Use a labeled form, explicit confirmation, Escape or Cancel. |
 
-Version 5.1 uses a persistent bottom navigation bar. On compact screens the More sheet contains secondary destinations. System, Light and Dark appearances use coordinated surfaces and a moving navigation indicator. The compact layout follows Android guidance for primary destinations. [Android navigation bars](https://developer.android.com/develop/ui/compose/components/navigation-bar) and [dark themes](https://developer.android.com/develop/ui/views/theming/darktheme). Motion follows the system reduced-motion preference. Playback and network commands execute independently of animation.
+Version 5.2 puts the current session in the header and keeps the inset navigation bar floating above the viewport edge. On compact screens the More sheet contains secondary destinations. System, Light and Dark appearances use coordinated surfaces and a moving navigation indicator. The compact layout follows Android guidance for primary destinations. [Android navigation bars](https://developer.android.com/develop/ui/compose/components/navigation-bar) and [dark themes](https://developer.android.com/develop/ui/views/theming/darktheme). Motion follows the system reduced-motion preference. Playback and network commands execute independently of animation.
 
 ## What the meters measure
 
 - **Windows Playback** polls the default multimedia render endpoint’s Core Audio peak meter. Other apps on that output contribute to the reading. Devices without an accessible meter show “Unavailable.”
 - **Windows VLC host** displays digital RMS from the six routed PCM blocks at their presentation deadlines. Stereo matrix channels are measured after routing. The display reads immutable blocks outside the audio callback.
 - **Windows receiver** samples a Web Audio analyser on the scheduled channel. **Android receiver** measures PCM from the mono AudioTrack output block. Android Playback shows this receiver signal when connected. Local playback can visualize the output mix using the optional Android audio permission. The display includes a recent level history. [Android Visualizer](https://developer.android.com/reference/android/media/audiofx/Visualizer)
-- Values are digital dBFS with a −60 dBFS display floor. The needle has an analog presentation. These readings do not measure acoustic loudness at a listening position. YouTube’s embedded player does not supply channel PCM.
+- Values are digital dBFS with a −60 dBFS display floor. The scrolling display uses dots for quiet samples and taller strokes for louder samples, relative to the recent crest. The adjacent dBFS readout uses an absolute digital scale. These readings do not measure acoustic loudness at a listening position. YouTube’s embedded player does not supply channel PCM.
 - Only visible meter panels poll. Missing packets, silence or a reset return the display toward its floor. Windows endpoint metering continues to show other sound on the same output when one player pauses.
 
 ## Verification

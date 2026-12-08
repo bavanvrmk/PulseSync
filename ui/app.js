@@ -105,9 +105,6 @@ function tabs(name) {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     $(name).animate([{ transform: "translateY(12px)", opacity: .78 }, { transform: "none", opacity: 1 }],
       { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
-  document.querySelector(".session").hidden = ["about", "settings"].includes(
-    name,
-  );
   window.scrollTo(0, 0);
   if (name === "youtube") player.enter();
   if (name === "sessions") post("refresh");
@@ -143,7 +140,7 @@ function render() {
   $("browse").textContent = state.rooms.length
     ? state.rooms.length + " nearby"
     : "Find sessions";
-  $("platform").textContent = state.platform + " device";
+  $("platform").textContent = state.platform;
   $("label").textContent = state.label;
   $("members").textContent =
     state.count + " device" + (state.count === 1 ? "" : "s");
@@ -156,7 +153,7 @@ function render() {
         ? "Connected on your LAN"
         : state.role === "joining"
           ? "Connecting…"
-          : "On this device";
+          : "Local playback";
   $("hostBtn").hidden =
     state.role !== "local" && !(state.role === "host" && state.code);
   $("hostBtn").textContent =

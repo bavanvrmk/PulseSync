@@ -4,22 +4,10 @@
 function levelFraction(amplitude) {
   return Math.max(0, Math.min(1, (60 + 20 * Math.log10(Math.max(amplitude, 0.001))) / 60));
 }
-function meterFace() {
-  let ticks = "";
-  for (let i = 0; i <= 30; i++) {
-    const major = i % 5 === 0;
-    ticks += '<path d="M100 22v' + (major ? 8 : 4) + '" transform="rotate(' +
-      (i * 4 - 60) + ' 100 98)" stroke="' + (i > 25 ? "#b34316" : "#534d45") + '"/>';
-  }
-  return '<svg viewBox="0 0 200 106" aria-hidden="true">' + ticks +
-    '<g fill="#534d45" font-family="monospace" font-size="8" text-anchor="middle"><text x="46" y="66">−60</text><text x="100" y="42">−30</text><text x="153" y="66">0</text></g>' +
-    '<path class="needle" d="M100 98V26" stroke="#cc4915" stroke-width="2.6"/>' +
-    '<circle cx="100" cy="98" r="5" fill="#38332f"/></svg>';
-}
 class SignalDisplay {
   constructor() {
     this.visible = new Set();
-    this.samples = new Float32Array(56);
+    this.samples = new Float32Array(36);
     $("enableLevels").onclick = () => post("enableLevels");
     this.inFlight = 0;
     this.last = 0;
@@ -27,7 +15,7 @@ class SignalDisplay {
     this.mode = "";
     this.timer = null;
     this.slots = [];
-    $("dialFace").innerHTML = meterFace();
+
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) this.visible.add(entry.target);
@@ -35,7 +23,7 @@ class SignalDisplay {
       }
       this.schedule();
     });
-    for (const id of ["dialFace", "speakerMeters"]) observer.observe($(id));
+    for (const id of ["history", "speakerMeters"]) observer.observe($(id));
     document.addEventListener("visibilitychange", () => this.schedule());
   }
   configure() {
@@ -76,7 +64,7 @@ class SignalDisplay {
   }
   schedule() {
     clearInterval(this.timer);
-    const target = tab === "playback" ? $("dialFace") : $("speakerMeters");
+    const target = tab === "playback" ? $("history") : $("speakerMeters");
     if (document.hidden || !this.visible.has(target) ||
         (tab !== "playback" && tab !== "surround")) return;
     const tick = () => {
@@ -97,25 +85,39 @@ class SignalDisplay {
     if (tab === "playback") {
       const amplitude = data.output ?? data.receiver;
       this.samples.copyWithin(0, 1);
-      this.samples[this.samples.length-1] = levelFraction(amplitude || 0);
-      const canvas = $("history"), ctx = canvas.getContext("2d");
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle = getComputedStyle(canvas).color;
-      this.samples.forEach((sample,i) => {
-        const h = Math.max(2, sample * 70);
-        ctx.fillRect(i * 7.5, (76-h)/2, 4.5, h);
-      });
+      this.samples[this.samples.length - 1] = Math.max(0, Math.min(1, amplitude || 0));
+      this.drawHistory();
     }
     this.last = performance.now();
     this.paint();
   }
+  drawHistory() {
+    const canvas = $("history"), ctx = canvas.getContext("2d");
+    const step = canvas.width / this.samples.length;
+    const middle = canvas.height / 2;
+    // Scale against the recent crest so quiet passages retain their dynamics.
+    const crest = Math.max(0.004, ...this.samples);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = getComputedStyle(canvas).color;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    this.samples.forEach((sample, i) => {
+      const radius = sample < 0.001 ? 0.1 : 32 * Math.pow(sample / crest, 1.3);
+      const x = step * (i + 0.5);
+      ctx.moveTo(x, middle - radius);
+      ctx.lineTo(x, middle + radius);
+    });
+    ctx.stroke();
+  }
   paint() {
     const data = performance.now() - this.last < 300 ? this.readings : {};
     if (tab === "playback") {
+      if (data !== this.readings) { this.samples.fill(0); this.drawHistory(); }
       const amp = data.output ?? data.receiver;
       $("enableLevels").hidden = !data.needsPermission;
       const value = levelFraction(amp || 0);
-      $("dialFace").style.setProperty("--angle", (120 * value - 60) + "deg");
+
       $("levelFill").style.transform = "scaleX(" + value + ")";
       $("levelText").textContent = amp == null ? (data.needsPermission ? "Permission required" : "No output reading") :
         (value === 0 ? "≤ −60" : Math.round(20 * Math.log10(amp))) + " dBFS";
