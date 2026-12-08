@@ -39,7 +39,9 @@ function receive(data) {
     const changed =
       state.scope !== data.scope ||
       (state.role === "joining" && data.role === "guest");
+    const themeChanged = state.systemDark !== data.systemDark;
     state = data;
+    if (themeChanged) workspace.applyTheme();
     offset = data.clock - performance.now();
     if (changed) {
       workspace.newRoom();
@@ -66,6 +68,16 @@ window.addEventListener("message", (e) => {
   port.onmessage = (m) => receive(JSON.parse(m.data));
   while (queue.length) port.postMessage(queue.shift());
 });
+function positionDock() {
+  const nav = document.querySelector("nav");
+  const item = [...nav.querySelectorAll(".active")].find(button => button.offsetWidth);
+  if (!item) return;
+  nav.style.setProperty("--dock-x", item.offsetLeft + "px");
+  nav.style.setProperty("--dock-y", item.offsetTop + "px");
+  nav.style.setProperty("--dock-w", item.offsetWidth + "px");
+  nav.style.setProperty("--dock-h", item.offsetHeight + "px");
+}
+new ResizeObserver(positionDock).observe(document.querySelector("nav"));
 function tabs(name) {
   if (name === tab) return;
   if (tab === "youtube") {
@@ -88,7 +100,11 @@ function tabs(name) {
     settings: "Settings",
     about: "About PulseSync",
   }[name];
-  $("mobilePage").value = name;
+  $("morePages").classList.toggle("active", ["presets","settings","about"].includes(name));
+  positionDock();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    $(name).animate([{ transform: "translateY(12px)", opacity: .78 }, { transform: "none", opacity: 1 }],
+      { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   document.querySelector(".session").hidden = ["about", "settings"].includes(
     name,
   );

@@ -15,7 +15,7 @@ Use a Windows PC with 64-bit VLC 3 as the host. Windows and Android receivers ea
 
 ## Signal displays
 
-Playback on Windows shows the peak of the default multimedia output, including other apps. On an Android receiver it shows the RMS level of the selected PulseSync speaker channel. Surround shows the Windows host’s six routed channel levels and the connected receiver’s level. The marked timing control adjusts the speaker in 5 ms steps. The YouTube player and Android system media controls supply no audio samples for a source-specific meter. [Interface references and verification](docs/interface.md)
+Playback on Windows shows the peak of the default multimedia output, including other apps. On Android, choose Enable audio visualizer to allow output-level measurement on compatible devices. The scrolling bars show recent measured levels. On an Android receiver it shows the RMS level of the selected PulseSync speaker channel. Surround shows the Windows host’s six routed channel levels and the connected receiver’s level. The marked timing control adjusts the speaker in 5 ms steps. The YouTube player and Android system media controls supply no audio samples for a source-specific meter. [Interface references and verification](docs/interface.md)
 
 ## Play together
 
@@ -38,7 +38,7 @@ System audio sources use each player's operating-system media controls. They kee
 
 On the host, open **Room presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and connected PulseSync 4 or newer receivers, plus session privacy and the VLC buffer. Apply a preset from a local session to host a new room. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing session keeps that session’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
 
-Open **Settings** to choose the opening page, default VLC buffer and access for new sessions. **About** shows the installed version, platform and supported playback roles. Desktop navigation uses the sidebar. On smaller screens use the page selector beside the PulseSync logo.
+Open **Settings** to choose the opening page, default VLC buffer and access for new sessions. **About** shows the installed version, platform and supported playback roles. Use the bottom navigation bar on either platform. On smaller screens, More opens room presets, settings and app information. Select System, Light or Dark in Settings to change appearance immediately.
 
 ## Build and verify
 

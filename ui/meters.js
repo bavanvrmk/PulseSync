@@ -19,6 +19,8 @@ function meterFace() {
 class SignalDisplay {
   constructor() {
     this.visible = new Set();
+    this.samples = new Float32Array(56);
+    $("enableLevels").onclick = () => post("enableLevels");
     this.inFlight = 0;
     this.last = 0;
     this.readings = {};
@@ -39,16 +41,17 @@ class SignalDisplay {
   configure() {
     const channel = state.surround?.channel ?? -1;
     const host = state.platform === "Windows" && state.role === "host";
-    const playback = tab === "playback" && (state.platform === "Windows" || channel >= 0);
+    const playback = tab === "playback";
     const channels = tab === "surround" && (host || channel >= 0);
     const mode = [state.scope, tab, state.platform, host, channel].join("/");
     if (this.mode === mode) return;
     this.mode = mode;
+    this.samples.fill(0);
     this.readings = {};
     this.last = 0;
     $("meterFace").hidden = !playback;
     $("speakerMeters").hidden = !channels;
-    $("signalLabel").textContent = state.platform === "Windows" ? "Windows output · peak" : "Receiver · " + speakerNames[channel];
+    $("signalLabel").textContent = state.platform === "Windows" ? "Windows output · peak" : channel >= 0 ? "Receiver · " + speakerNames[channel] : "Android output · peak";
     const container = $("channelRows");
     container.replaceChildren();
     this.slots = [];
@@ -91,17 +94,30 @@ class SignalDisplay {
     this.inFlight = 0;
     if (data.scope !== state.scope || data.page !== tab || document.hidden) return;
     this.readings = data;
+    if (tab === "playback") {
+      const amplitude = data.output ?? data.receiver;
+      this.samples.copyWithin(0, 1);
+      this.samples[this.samples.length-1] = levelFraction(amplitude || 0);
+      const canvas = $("history"), ctx = canvas.getContext("2d");
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = getComputedStyle(canvas).color;
+      this.samples.forEach((sample,i) => {
+        const h = Math.max(2, sample * 70);
+        ctx.fillRect(i * 7.5, (76-h)/2, 4.5, h);
+      });
+    }
     this.last = performance.now();
     this.paint();
   }
   paint() {
     const data = performance.now() - this.last < 300 ? this.readings : {};
     if (tab === "playback") {
-      const amp = state.platform === "Windows" ? data.output : data.receiver;
+      const amp = data.output ?? data.receiver;
+      $("enableLevels").hidden = !data.needsPermission;
       const value = levelFraction(amp || 0);
       $("dialFace").style.setProperty("--angle", (120 * value - 60) + "deg");
       $("levelFill").style.transform = "scaleX(" + value + ")";
-      $("levelText").textContent = amp == null ? "Unavailable" :
+      $("levelText").textContent = amp == null ? (data.needsPermission ? "Permission required" : "No output reading") :
         (value === 0 ? "≤ −60" : Math.round(20 * Math.log10(amp))) + " dBFS";
     } else if (tab === "surround") {
       for (const slot of this.slots) {

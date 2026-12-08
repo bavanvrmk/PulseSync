@@ -32,6 +32,28 @@ public final class Main extends Activity {
     WifiManager.MulticastLock wifi;
     WebView view;
     WebMessagePort port;
+    android.media.audiofx.Visualizer outputLevels;
+    long retryLevels;
+    final Runnable releaseLevels = () -> {
+        if (outputLevels != null) { outputLevels.release(); outputLevels = null; }
+    };
+    Object outputPeak() {
+        ui.removeCallbacks(releaseLevels);
+        ui.postDelayed(releaseLevels, 1000);
+        try {
+            if (outputLevels == null) {
+                if (Room.now() < retryLevels) return JSONObject.NULL;
+                outputLevels = new android.media.audiofx.Visualizer(0);
+                if (outputLevels.setMeasurementMode(1) != 0 || outputLevels.setEnabled(true) != 0)
+                    throw new IllegalStateException("Output meter unavailable");
+            }
+            android.media.audiofx.Visualizer.MeasurementPeakRms m = new android.media.audiofx.Visualizer.MeasurementPeakRms();
+            if (outputLevels.getMeasurementPeakRms(m) == 0) return Math.pow(10, m.mPeak / 2000.0);
+        } catch (RuntimeException unavailable) {
+            releaseLevels.run(); retryLevels = Room.now() + 5000;
+        }
+        return JSONObject.NULL;
+    }
     boolean ready, allowed, dead, foreground;
     Boolean requested;
     int members = 1, seq;
@@ -195,7 +217,7 @@ public final class Main extends Activity {
             if (!excluded.contains(e.getKey()) && playing(e.getValue()))
                 play = true;
         emit(obj("type", "state", "scope", scope, "role", role, "label", name, "code", code, "note",
-            note, "count", members, "platform", "Android", "surround",
+            note, "count", members, "platform", "Android", "systemDark", (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES, "surround",
             obj("channel", speakerChannel, "status", speakerStatus, "rendered",
                 speaker == null ? 0 : speaker.rendered, "late", speaker == null ? 0 : speaker.late),
             "permission", allowed, "clock", room == null ? Room.now() : room.clock(), "playing",
@@ -329,9 +351,15 @@ public final class Main extends Activity {
     void handle(JSONObject d) throws Exception {
         String op = d.getString("op"), v = d.optString("value");
         switch (op) {
+            case "enableLevels":
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 74);
+                break;
             case "levels":
+                boolean localOutput = v.equals("playback") && speaker == null;
+                boolean permission = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
                 if (foreground)
-                    emit(obj("type", "levels", "scope", scope, "page", v, "receiver",
+                    emit(obj("type", "levels", "scope", scope, "page", v, "needsPermission", localOutput && !permission,
+                        "output", localOutput && permission ? outputPeak() : JSONObject.NULL, "receiver",
                         speaker == null ? JSONObject.NULL : speaker.readLevel()));
                 break;
             case "ready":
@@ -437,6 +465,7 @@ public final class Main extends Activity {
     @Override
     protected void onPause() {
         foreground = false;
+        releaseLevels.run();
         if (view != null) {
             view.evaluateJavascript(
                 "if(typeof player!=='undefined' && player.active)player.leave()", null);

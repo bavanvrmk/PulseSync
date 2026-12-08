@@ -12,7 +12,7 @@ function saved(key, fallback) {
 class Workspace {
   constructor() {
     const settings = saved("studio.preferences", {});
-    const pages = Array.from($("mobilePage").options, (o) => o.value);
+    const pages = Array.from(document.querySelectorAll("nav [data-tab]"), b => b.dataset.tab);
     this.settings = {
       start: pages.includes(settings.start) ? settings.start : "playback",
       private: settings.private === true,
@@ -48,7 +48,26 @@ class Workspace {
     $("bufferDefault").value = this.settings.buffer;
     $("privateDefault").value = this.settings.private ? "private" : "public";
     $("cinemaDelay").value = this.settings.buffer;
-    $("mobilePage").onchange = (e) => tabs(e.target.value);
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const pref = localStorage.getItem("studio.theme") || "system";
+      document.documentElement.dataset.theme = pref === "system" ? ((state.systemDark ?? systemTheme.matches) ? "dark" : "light") : pref;
+      for (const input of document.querySelectorAll("[name=theme]")) input.checked = input.value === pref;
+    };
+    for (const input of document.querySelectorAll("[name=theme]")) input.onchange = () => {
+      localStorage.setItem("studio.theme", input.value); applyTheme();
+    };
+    this.applyTheme = applyTheme;
+    systemTheme.addListener(applyTheme);
+    applyTheme();
+    $("morePages").onclick = () => $("moreSheet").showModal();
+    $("closeMore").onclick = () => $("moreSheet").close();
+    for (const key of ["presets","settings","about"]) {
+      const item = document.querySelector('nav [data-tab="'+key+'"]').cloneNode(true);
+      item.removeAttribute("data-tab"); item.removeAttribute("aria-current");
+      item.onclick = () => { $("moreSheet").close(); tabs(key); };
+      $("moreLinks").append(item);
+    }
     $("prefs").onsubmit = (e) => {
       e.preventDefault();
       this.settings = {
