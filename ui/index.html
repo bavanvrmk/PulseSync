@@ -190,7 +190,7 @@
       <section id="youtube" hidden>
         <div class="sectionTitle">
           <h2>Shared video</h2>
-          <span class="pill" id="vstatus">Idle</span>
+          <span class="pill" role="status" id="vstatus">Idle</span>
         </div>
         <form id="videoForm" class="card formcard">
           <label for="url">Video or playlist link</label>
@@ -206,7 +206,11 @@
         <div id="importPreview" hidden></div>
         <div id="screen">
           <div id="mount"></div>
-          <div id="placeholder">▷</div>
+          <div id="placeholder" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.2">
+              <circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/>
+            </svg>
+          </div>
         </div>
         <div class="card videoControls">
           <button id="vtoggle" class="primary" disabled>Play video</button
@@ -252,12 +256,14 @@
         <p id="presetFeedback" role="status"></p>
       </section>
       <section id="settings" hidden>
-        <div class="sectionTitle"><h2>Preferences</h2></div>
+
         <form id="prefs" class="card panel">
           <fieldset class="themePicker"><legend>Appearance</legend>
+            <div class="themeOptions">
             <label><input type="radio" name="theme" value="system">System</label>
             <label><input type="radio" name="theme" value="light">Light</label>
             <label><input type="radio" name="theme" value="dark">Dark</label>
+            </div>
           </fieldset>
           <div class="field">
             <label for="startupPage">Opening page</label
@@ -283,7 +289,7 @@
         <p id="prefsFeedback" role="status"></p>
       </section>
       <section id="about" hidden>
-        <div class="sectionTitle"><h2>Product information</h2></div>
+
         <div class="card panel">
           <div class="product">
             <i class="mark" aria-hidden="true"
@@ -296,7 +302,7 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>5.2.0</dd>
+            <dd>5.2.1</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>

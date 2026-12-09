@@ -103,7 +103,7 @@ function tabs(name) {
   $("morePages").classList.toggle("active", ["presets","settings","about"].includes(name));
   positionDock();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-    $(name).animate([{ transform: "translateY(12px)", opacity: .78 }, { transform: "none", opacity: 1 }],
+    $(name).animate([{ transform: "translateY(7px)" }, { transform: "none" }],
       { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   window.scrollTo(0, 0);
   if (name === "youtube") player.enter();
@@ -128,7 +128,14 @@ function row(where, icon, title, hint, control) {
   const r = element("div", "row"),
     body = element("div");
   body.append(element("strong", "", title), element("p", "", hint));
-  r.append(element("span", "tile", icon), body, control);
+  const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  glyph.setAttribute("viewBox", "0 0 24 24");
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.setAttribute("class", "tile");
+  const path = document.createElementNS(glyph.namespaceURI, "path");
+  path.setAttribute("d", icon);
+  glyph.append(path);
+  r.append(glyph, body, control);
   where.append(r);
 }
 function render() {
@@ -196,6 +203,7 @@ function render() {
       );
     for (const r of state.rooms) {
       const join = element("button", "", "Join");
+      join.setAttribute("aria-label", "Join " + r.name);
       join.disabled = state.role !== "local";
       join.onclick = () => {
         if (r.locked) promptDialog(r);
@@ -203,7 +211,9 @@ function render() {
       };
       row(
         list,
-        "◎",
+        r.locked
+          ? "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"
+          : "M2 8Q12 -1 22 8 M5 12Q12 6 19 12 M8 16Q12 12 16 16 M12 20v-1",
         r.name,
         r.locked ? "Private · code required" : "Public session",
         join,
@@ -214,6 +224,7 @@ function render() {
   if (ss !== sourceKey) {
     sourceKey = ss;
     const list = $("sources");
+    const focusedSource = document.activeElement?.dataset.sourceId;
     list.replaceChildren();
     if (!state.sources.length)
       empty(
@@ -228,10 +239,13 @@ function render() {
         check = element("input");
       check.type = "checkbox";
       check.checked = s.selected;
+      check.dataset.sourceId = s.id;
       check.setAttribute("aria-label", "Sync " + (s.title || s.name));
       check.onchange = () => post("source", s.id, { selected: check.checked });
       label.append(check, document.createTextNode(" Sync"));
-      row(list, "♫", s.title || s.name, s.name + " · " + s.status, label);
+      row(list, "M3 10v4 M7 5v14 M12 2v20 M17 7v10 M21 10v4",
+        s.title || s.name, s.title ? s.name + " · " + s.status : s.status, label);
+      if (focusedSource === String(s.id)) check.focus({preventScroll:true});
     }
   }
 }
