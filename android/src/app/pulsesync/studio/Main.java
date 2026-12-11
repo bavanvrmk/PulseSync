@@ -102,7 +102,7 @@ public final class Main extends Activity {
                 String path = u.getPath();
                 if (path == null
                     || !path.matches("/(index\\.html|app\\.css|app\\.js|workspace\\.js|coord\\.js|"
-                                     + "meters\\.js|surround\\.js|video\\.js)"))
+                                     + "placement\\.js|geometry\\.js|qrcode\\.js|meters\\.js|surround\\.js|video\\.js)"))
                     return new WebResourceResponse("text/plain", "utf-8", null);
                 try {
                     return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"

@@ -13,6 +13,8 @@ PulseSync controls selected media players on Windows and Android over a local ne
 
 Use a Windows PC with 64-bit VLC 3 as the host. Windows and Android receivers each play an assigned speaker channel. PulseSync delays the picture while receivers buffer their audio. Connect the speakers in the **Surround** tab, run the position test, then open a local file on the host. [Surround setup and calibration](docs/surround.md)
 
+On the development branch, the Windows host can locate speaker markers in a calibrated room photo and share estimated distances and channel assignments. [Try experimental speaker placement](docs/placement.md)
+
 ## Signal displays
 
 Playback on Windows shows the peak of the default multimedia output, including other apps. On Android, choose Enable audio visualizer to allow output-level measurement on compatible devices. The dot-and-bar display follows the last three seconds of measured audio. Its numeric readout shows the current level in dBFS. On an Android receiver it shows the RMS level of the selected PulseSync speaker channel. Surround shows the Windows host’s six routed channel levels and the connected receiver’s level. The marked timing control adjusts the speaker in 5 ms steps. The YouTube player and Android system media controls supply no audio samples for a source-specific meter. [Interface references and verification](docs/interface.md)

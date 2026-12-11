@@ -44,6 +44,7 @@ function receive(data) {
     if (themeChanged) workspace.applyTheme();
     offset = data.clock - performance.now();
     if (changed) {
+      placement.clear();
       workspace.newRoom();
       surround.flush();
       coordinator = new VideoRoom(now, publish);
@@ -56,7 +57,7 @@ function receive(data) {
       coordinator.input(data.id, data.msg);
   } else if (data.type === "video" && state.role === "guest") {
     if (data.msg.startsWith("list ")) workspace.listFrame(data.msg);
-    else if (!workspace.restoreMessage(data.msg)) player.receive(data.msg);
+    else if (!placement.receive(data.msg) && !workspace.restoreMessage(data.msg)) player.receive(data.msg);
   }
 }
 if (window.chrome?.webview)
@@ -140,6 +141,7 @@ function row(where, icon, title, hint, control) {
 }
 function render() {
   surround.render(state);
+  placement.update();
   signals.configure();
   document.querySelector(".session").dataset.role = state.role;
   workspace.update();
@@ -287,5 +289,6 @@ $("manualForm").onsubmit = (e) => {
   post("manual", $("invite").value.trim());
 };
 const workspace = new Workspace();
+const placement = new Placement();
 tabs(workspace.settings.start);
 post("ready");

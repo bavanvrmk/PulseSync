@@ -307,3 +307,10 @@ button.transport { min-width:148px; min-height:50px; border-radius:12px; font-si
   .row input::before, #private::before { display:none; }
   .themeOptions label:has(:checked), nav button.active { outline:2px solid Highlight; }
 }
+#placement { padding:12px; border:1px solid var(--line); border-radius:10px; }
+#placement summary {font-weight:600;}
+#placement label input {display:block;max-width:100%;}
+#placementHost input[type=number] {width:8em;}
+#roomMap {width:100%;height:auto;cursor:crosshair;}
+#marker {display:block;max-width:100%;height:auto;margin:0 auto 12px;image-rendering:pixelated;}
+#roomResults,#myPosition {white-space:pre-wrap;overflow-wrap:anywhere;}

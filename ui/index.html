@@ -130,6 +130,20 @@
           </p>
           <p id="spStats"></p>
         </div>
+        <details id="placement" hidden><summary>Automatic placement · experimental</summary>
+          <div class="card formcard"><button id="showMarker">Show my speaker marker</button>
+          <dialog id="markerDialog" aria-label="Speaker identification marker"><canvas id="marker" width="296" height="296"></canvas><button id="hideMarker">Close marker</button></dialog>
+          <p id="myPosition" role="status"></p>
+          <div id="placementHost" hidden>
+            <p>Place the listener at the centre of a measured rectangle facing its front edge. Display markers face up at the speaker positions, all on the same plane as the four corners. Photograph the whole rectangle, then open the photo here.</p>
+            <label>Rectangle width (m)<input id="roomWidth" type="number" min=".25" max="30" step=".01"></label>
+            <label>Rectangle depth (m)<input id="roomDepth" type="number" min=".25" max="30" step=".01"></label>
+            <label>Room photo<input id="roomPhoto" type="file" accept="image/*"></label>
+            <p id="placementHint" role="status"></p><canvas id="roomMap" hidden></canvas>
+            <button id="resetCorners" hidden>Mark corners again</button>
+            <pre id="roomResults"></pre><button id="applyPlacement" disabled>Apply and share positions</button>
+          </div></div>
+        </details>
         <div id="speakerMeters" hidden>
           <div class="sectionTitle"><h2>Speaker signals</h2><span>RMS · dBFS</span></div>
           <div class="card" id="channelRows"></div>
@@ -340,6 +354,9 @@
     <script src="surround.js"></script>
     <script src="workspace.js"></script>
     <script src="meters.js"></script>
+    <script src="qrcode.js"></script>
+    <script src="geometry.js"></script>
+    <script src="placement.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
