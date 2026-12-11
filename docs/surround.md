@@ -1,4 +1,14 @@
-# Set up a VLC surround room
+# Windows surround output on dev
+
+1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows room and open **Surround → Set up a dedicated output → Install VB-CABLE**. PulseSync downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)
+2. Open **Windows Sound** from the setup panel. On the Playback tab, open the virtual playback device’s Properties and change its name to **PulseSync Surround**. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels PulseSync receives.
+3. In **Surround → Windows sound output**, refresh outputs, select the same endpoint and choose **Start routing**. Select it as the Windows output or assign individual apps to it in the Windows volume mixer. Keep the host running. PulseSync remembers its endpoint ID the next time you host. **Stop routing** clears that preference.
+4. Join from Windows or Android, choose each speaker position and connect. To play one position on the Windows host too, select a separate physical **Local speaker output** before connecting. Avoid mixer patches that route that physical output back into the virtual input. **Test speaker positions** temporarily interrupts the source and then resumes routing.
+5. Play audio in your app. A stereo endpoint uses the existing matrix mix. A 5.1 endpoint carries discrete channels. For 7.1, each side channel and its corresponding rear channel are averaged. Windows mixes applications to the selected endpoint layout before PulseSync receives the samples.
+
+System output uses WASAPI shared-mode loopback with a 350 ms network scheduling target. External apps control their own video timing. Use their audio/video offset control if available, or the delayed file player below. Protected and exclusive-mode audio may be unavailable to loopback capture. If the endpoint disappears or its format changes, refresh the outputs and restart routing. [Microsoft loopback recording](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording)
+
+## Optional VLC file playback
 
 Use one Windows x64 PC as the video host. Each participating Windows PC or Android device feeds one speaker position through its selected system audio output. The host can also supply a speaker. For discrete 5.1, use a file with a six-channel soundtrack and connect six speaker outputs.
 
@@ -28,3 +38,8 @@ For a flash-and-tone reference, open `tests/fixtures/surround-pulse.mkv`. During
 ## Integration test
 
 With 64-bit VLC 3 installed, run `./tests/surround.ps1` from PowerShell on Windows. The test decodes the bundled fixture, authenticates six network receivers, identifies the frequency on each output, checks packet lead time, compares a displayed flash against the scheduled audio pulse, and exercises pause, seek and stop. It measures software timing. Physical speaker latency needs a listening or measurement setup.
+
+
+## Verify system output on a development machine
+
+Build the Windows app with `./build.ps1`, then run `./tests/system-output.ps1` for deterministic channel mapping and sample-rate checks. For a live loopback test, pass `-EndpointName` with the exact name of an available float32 virtual playback endpoint. The test renders a tone into that endpoint, receives it over an authenticated speaker connection, measures its frequency and checks its delivery deadline. Use a spare endpoint for the test.
