@@ -105,6 +105,7 @@
         </div>
         <div class="card formcard">
           <p id="spHint">Join a Windows-hosted room to connect a speaker.</p>
+          <label id="hostSinkRow" hidden>Local speaker output<select id="hostSink"></select></label>
           <label for="spChannel">This device plays</label>
           <div class="inputrow">
             <select id="spChannel" aria-label="Speaker position"></select
@@ -150,13 +151,24 @@
         </div>
         <div id="cinemaHost" hidden>
           <div class="sectionTitle">
-            <h2>VLC host</h2>
+            <h2>Windows sound output</h2>
             <span id="cinemaFormat"></span>
           </div>
           <div class="card formcard">
+            <label for="windowsEndpoint">Surround output device</label>
+            <select id="windowsEndpoint"></select>
+            <div class="inputrow"><button class="primary" id="captureOutput">Start routing</button>
+              <button id="refreshOutputs">Refresh outputs</button></div>
+            <p id="outputStatus" role="status"></p>
+            <details><summary>Set up a dedicated output</summary>
+              <p>Use a spare virtual playback device. If needed, install VB-CABLE and restart Windows when prompted. In Sound, rename its playback endpoint to PulseSync Surround. Choose 5.1 if supported, then select that same output in Windows or in your media app.</p>
+              <button id="soundSettings">Windows Sound</button>
+              <button id="installCable">Install VB-CABLE</button>
+              <button id="cableSetup">Vendor website</button>
+            </details>
             <p id="cinemaMap"></p>
             <button id="cinemaTest">Test speaker positions</button>
-            <label for="cinemaDelay">Video and speaker buffer</label>
+            <details><summary>Local file with delayed video</summary><label for="cinemaDelay">Video and speaker buffer</label>
             <div class="inputrow">
               <select id="cinemaDelay">
                 <option value="500">500 ms</option>
@@ -177,7 +189,7 @@
                 disabled
               /><span id="cinemaTime">0:00</span>
             </div>
-            <p id="cinemaInfo" role="status"></p>
+            <p id="cinemaInfo" role="status"></p></details>
           </div>
         </div>
       </section>
@@ -320,7 +332,7 @@
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
-            <dd>Windows x64 with VLC 3</dd>
+            <dd>Windows x64 · system output or optional VLC 3 file player</dd>
             <dt>Receivers</dt>
             <dd>Windows and Android</dd>
             <dt>Session discovery</dt>

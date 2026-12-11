@@ -44,7 +44,7 @@ static class Bootstrap
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
                 var name = new AssemblyName(e.Name).Name;
-                return name.StartsWith("Microsoft.Web.WebView2.")
+                return name == "NAudio" || name.StartsWith("Microsoft.Web.WebView2.")
                            ? Assembly.LoadFrom(Path.Combine(Assets, name + ".dll"))
                            : null;
             };

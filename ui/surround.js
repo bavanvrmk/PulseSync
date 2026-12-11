@@ -32,7 +32,7 @@ class SurroundOutput {
         return;
       }
       try {
-        if (this.platform === "Windows") {
+        if (this.platform === "Windows" && !this.capturing) {
           if (!this.audio)
             this.audio = new AudioContext({ latencyHint: "interactive" });
           await this.audio.resume();
@@ -40,6 +40,7 @@ class SurroundOutput {
         this.late = 0;
         this.frames = 0;
         send("trim", String(this.trim));
+        if (this.capturing) send("hostSink", $("hostSink").value);
         send("speaker", channel.value);
       } catch (e) {
         $("spStats").textContent = e.message;
@@ -61,6 +62,13 @@ class SurroundOutput {
         slider.dispatchEvent(new Event("input"));
       };
     }
+    $("hostSink").onchange = () => { $("spConnect").disabled = !$("hostSink").value; };
+    $("refreshOutputs").onclick = () => send("listOutputs");
+    $("soundSettings").onclick = () => send("soundSettings");
+    $("installCable").onclick = () => send("installCable");
+    $("cableSetup").onclick = () => send("virtualCableSetup");
+    $("captureOutput").onclick = () => send(this.capturing ? "stopOutput" : "startOutput", $("windowsEndpoint").value);
+    $("windowsEndpoint").onchange = () => { $("captureOutput").disabled = !$("windowsEndpoint").value; };
     $("cinemaOpen").onclick = () => send("cinemaOpen", $("cinemaDelay").value);
     $("cinemaPlay").onclick = () =>
       send("cinemaTransport", this.playing ? "pause" : "play");
@@ -152,10 +160,10 @@ class SurroundOutput {
     this.platform = state.platform;
     $("cinemaHost").hidden = !host;
     $("spHint").textContent = host
-      ? "Connect this PC if it should play a channel. Connect the other speakers before pressing Play."
+      ? s.capturing ? "Choose a separate local output if this PC also plays a speaker position." : "Connect each receiver to its speaker position."
       : state.role === "guest"
         ? "Choose the speaker position at this device, then connect."
-        : "Start a session on a Windows PC with VLC installed. Other devices join it as speakers.";
+        : "Start a session on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
     $("spChannel").disabled = next >= 0;
     $("spConnect").disabled = !host && state.role !== "guest";
@@ -168,11 +176,34 @@ class SurroundOutput {
           (s.late ?? this.late) +
           " late blocks"
         : "";
-    if (!host) return;
+    $("hostSinkRow").hidden = !(host && s.capturing);
+    if (!host) { this.capturing = false; return; }
+    const outputs = s.outputs || [];
+    const picker = $("windowsEndpoint");
+    const key = JSON.stringify([outputs, s.endpoint]);
+    if (key !== this.endpointKey) {
+      this.endpointKey = key;
+      const sink = $("hostSink");
+      const lastSink = sink.value;
+      const others = outputs.filter(o => o.id !== s.endpoint);
+      sink.replaceChildren(new Option("Choose a different output", ""), ...others.map(o => new Option(o.name, o.id)));
+      sink.value = others.some(o => o.id === lastSink) ? lastSink : "";
+      const selected = s.endpoint || picker.value;
+      picker.replaceChildren(new Option("Choose an output", ""), ...outputs.map(o => new Option(o.name, o.id)));
+      picker.value = outputs.some(o => o.id === selected) ? selected : "";
+    }
+    this.capturing = !!s.capturing;
+    picker.disabled = this.capturing;
+    $("captureOutput").disabled = !this.capturing && !picker.value;
+    $("captureOutput").textContent = this.capturing ? "Stop routing" : "Start routing";
+    $("outputStatus").textContent = this.capturing ? "Routing from " + s.outputStatus :
+      s.outputStatus || "Choose the output your apps will play through. Routing resumes next time you host.";
+    $("hostSink").disabled = next >= 0;
+    if (this.capturing && next < 0) $("spConnect").disabled = !$("hostSink").value;
     this.playing = s.playing;
     $("cinemaPlay").textContent = s.playing ? "Pause" : "Play";
-    $("cinemaPlay").disabled = !s.file;
-    $("cinemaStop").disabled = !s.file && !s.tone;
+    $("cinemaPlay").disabled = this.capturing || !s.file;
+    $("cinemaStop").disabled = this.capturing || (!s.file && !s.tone);
     $("cinemaTest").disabled = !!s.tone || !(s.counts || []).some((n) => n);
     const occupied = (s.counts || [])
       .map((n, i) => (n ? speakerNames[i] + " × " + n : ""))
@@ -182,7 +213,7 @@ class SurroundOutput {
       : "No speakers connected.";
     $("cinemaFile").textContent =
       s.file || "Choose a local video or audio file.";
-    $("cinemaFormat").textContent =
+    $("cinemaFormat").textContent = this.capturing ? "System audio" :
       s.channels === 6
         ? "5.1 source"
         : s.channels > 2
@@ -195,7 +226,7 @@ class SurroundOutput {
       s.tone ||
       "Video opens in a separate window. Double-click the picture for fullscreen.";
     const seek = $("cinemaSeek");
-    seek.disabled = !s.duration;
+    seek.disabled = this.capturing || !s.duration;
     seek.max = s.duration || 0;
     if (document.activeElement !== seek) seek.value = s.position || 0;
     const sec = Math.floor((s.position || 0) / 1000);

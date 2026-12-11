@@ -30,6 +30,30 @@ sealed class Studio
     string joinedId;
     SpeakerHub speakerHub;
     VlcSurround cinema;
+    SystemSurround systemOutput;
+    bool settingUpCable;
+    async void InstallCable()
+    {
+        if (settingUpCable) return;
+        settingUpCable = true;
+        endpointError = "Opening the VB-CABLE driver installer…";
+        State();
+        try
+        {
+            await CableSetup.Run();
+            if (speakerHub != null) endpoints = RenderEndpoint.List();
+            endpointError = "Driver setup closed. Restart if requested, then refresh outputs.";
+        }
+        catch (Exception ex) { endpointError = ex.GetBaseException().Message; }
+        finally { settingUpCable = false; State(); }
+    }
+    HostSpeaker hostSpeaker;
+    string hostSink = "";
+    int hostTrim;
+    RenderEndpoint[] endpoints = new RenderEndpoint[0];
+    string endpointId = "", endpointError = "";
+    int outputVersion;
+    string OutputPreference { get { return Path.Combine(Bootstrap.Data, "surround-output.txt"); } }
     SpeakerLink speaker;
     int speakerVersion, toneVersion, speakerChannel = -1;
     string speakerStatus = "Off", toneLabel = "";
@@ -139,6 +163,10 @@ sealed class Studio
         Emit(new { type = "state", scope, role, label, code, note, count, platform = "Windows",
                    permission = true,
                    surround = new { channel = speakerChannel, status = speakerStatus,
+                                    late = hostSpeaker == null ? (long?)null : hostSpeaker.Late,
+                                    rendered = hostSpeaker == null ? (long?)null : hostSpeaker.Frames,
+                                    outputs = endpoints, endpoint = endpointId, capturing = systemOutput != null,
+                                    outputStatus = systemOutput == null ? endpointError : systemOutput.Description,
                                     counts = speakerHub == null ? new int[6] : speakerHub.Counts,
                                     file = cinema == null ? "" : cinema.FileName,
                                     playing = cinema != null && cinema.Playing,
@@ -243,10 +271,49 @@ sealed class Studio
             note = result;
         await Refresh();
     }
+    void StopOutput()
+    {
+        ++outputVersion;
+        if (systemOutput != null) { ++toneVersion; toneLabel = ""; }
+        if (systemOutput == null) return;
+        DisconnectSpeaker();
+        systemOutput.Dispose();
+        systemOutput = null;
+        speakerHub.Reset();
+    }
+    void StartOutput(string id)
+    {
+        if (speakerHub == null) return;
+        StopOutput();
+        ++toneVersion;
+        toneLabel = "";
+        endpointId = id;
+        endpointError = "";
+        try
+        {
+            if (!endpoints.Any(x => x.id == id)) throw new IOException("Selected output is offline. Reconnect it and refresh outputs.");
+            cinema.Stop();
+            DisconnectSpeaker();
+            speakerHub.Reset();
+            int version = outputVersion;
+            systemOutput = new SystemSurround(id, speakerHub, err => Ui(() =>
+            {
+                if (version != outputVersion) return;
+                StopOutput();
+                endpointError = err.Message;
+                State();
+            }));
+            File.WriteAllText(OutputPreference, id);
+        }
+        catch (Exception err) { StopOutput(); endpointError = err.GetBaseException().Message; }
+    }
     void CloseSurround()
     {
         ++toneVersion;
         toneLabel = "";
+        StopOutput();
+        endpoints = new RenderEndpoint[0];
+        endpointId = endpointError = "";
         DisconnectSpeaker();
         if (cinema != null)
         {
@@ -262,6 +329,7 @@ sealed class Studio
     void DisconnectSpeaker()
     {
         ++speakerVersion;
+        if (hostSpeaker != null) { hostSpeaker.Dispose(); hostSpeaker = null; }
         if (speaker != null)
         {
             speaker.Dispose();
@@ -278,30 +346,39 @@ sealed class Studio
             State();
             return;
         }
+        if (systemOutput != null && (hostSink == endpointId || !endpoints.Any(x => x.id == hostSink)))
+            throw new IOException("Choose a separate local speaker output first.");
         if (room == null || channel >= 6 || role == "joining")
             throw new IOException("Join a Windows-hosted session first.");
         var current = room;
         int version = speakerVersion;
+        if (systemOutput != null) hostSpeaker = new HostSpeaker(hostSink, err => Ui(() =>
+        {
+            if (version != speakerVersion) return;
+            DisconnectSpeaker();
+            speakerStatus = err.GetBaseException().Message;
+            State();
+        })) { Trim = hostTrim };
+        var local = hostSpeaker;
         speakerChannel = channel;
         speakerStatus = "Connecting";
         State();
         speaker =
             new SpeakerLink(current, channel,
-                            (epoch, due, pcm) => Ui(
+                            (epoch, due, pcm) => { if (local != null) { local.Receive(epoch, due, pcm); return; } Ui(
                                 () =>
                                 {
                                     if (version != speakerVersion)
                                         return;
                                     Emit(new { type = "pcm", scope, epoch, due, clock = current.Clock,
                                                data = pcm == null ? "" : Convert.ToBase64String(pcm) });
-                                }),
+                                }); },
                             message => Ui(() =>
                                           {
                                               if (version != speakerVersion)
                                                   return;
+                                              if (message.StartsWith("Disconnected")) DisconnectSpeaker();
                                               speakerStatus = message;
-                                              if (message.StartsWith("Disconnected"))
-                                                  speakerChannel = -1;
                                               State();
                                           }));
     }
@@ -309,7 +386,8 @@ sealed class Studio
     {
         if (cinema == null)
             return;
-        cinema.Pause();
+        if (systemOutput != null) systemOutput.Suspend(true);
+        else cinema.Pause();
         speakerHub.Reset();
         int version = ++toneVersion;
         int[] order = { 0, 1, 4, 5, 2, 3 };
@@ -318,7 +396,7 @@ sealed class Studio
             if (version != toneVersion)
                 return;
             long start = Room.Now;
-            int delay = cinema.Delay;
+            int delay = systemOutput == null ? cinema.Delay : 350;
             for (int block = 0; block < 12; block++)
             {
                 if (version != toneVersion)
@@ -339,10 +417,11 @@ sealed class Studio
         }
         if (version == toneVersion)
         {
-            await Task.Delay(cinema.Delay);
+            await Task.Delay(systemOutput == null ? cinema.Delay : 350);
             if (version == toneVersion)
             {
                 toneLabel = "";
+                if (systemOutput != null) systemOutput.Suspend(false);
                 State();
             }
         }
@@ -380,6 +459,12 @@ sealed class Studio
                 label = Environment.MachineName;
                 discovery.Advertise(r.Port, label, priv ? "private" : Discovery.KeyText(key));
                 role = "host";
+                try
+                {
+                    endpoints = RenderEndpoint.List();
+                    if (File.Exists(OutputPreference)) StartOutput(File.ReadAllText(OutputPreference));
+                }
+                catch (Exception err) { endpointError = err.GetBaseException().Message; }
                 code = pin;
                 note = priv ? "Private session started" : "Public session started";
             }
@@ -456,6 +541,37 @@ sealed class Studio
         case "speaker":
             Listen(int.Parse(value));
             break;
+        case "hostSink":
+            if (hostSpeaker == null) hostSink = value;
+            break;
+        case "trim":
+            int trim;
+            if (int.TryParse(value, out trim)) hostTrim = Math.Max(-250, Math.Min(250, trim));
+            if (hostSpeaker != null) hostSpeaker.Trim = hostTrim;
+            break;
+        case "listOutputs":
+            if (speakerHub != null) endpoints = RenderEndpoint.List();
+            State();
+            break;
+        case "startOutput":
+            StartOutput(value);
+            State();
+            break;
+        case "stopOutput":
+            StopOutput();
+            File.Delete(OutputPreference);
+            endpointError = "";
+            State();
+            break;
+        case "soundSettings":
+            System.Diagnostics.Process.Start("control.exe", "mmsys.cpl,,0");
+            break;
+        case "installCable":
+            InstallCable();
+            break;
+        case "virtualCableSetup":
+            System.Diagnostics.Process.Start("https://vb-audio.com/Cable/");
+            break;
         case "cinemaOpen": {
             if (cinema == null)
                 throw new IOException("Host a Windows session first.");
@@ -469,6 +585,8 @@ sealed class Studio
             {
                 ++toneVersion;
                 toneLabel = "";
+                StopOutput();
+                File.Delete(OutputPreference);
                 cinema.Open(dialog.FileName, int.Parse(value));
                 note = "";
                 State();
@@ -476,7 +594,7 @@ sealed class Studio
             break;
         }
         case "cinemaTest":
-            if (cinema != null)
+            if (cinema != null && toneLabel == "")
             {
                 toneLabel = "Testing FL, FR, C, LFE, SL, SR";
                 TestSpeakers();
@@ -484,7 +602,7 @@ sealed class Studio
             }
             break;
         case "cinemaTransport":
-            if (cinema != null)
+            if (cinema != null && systemOutput == null)
             {
                 ++toneVersion;
                 if (toneLabel != "")
@@ -502,7 +620,7 @@ sealed class Studio
             }
             break;
         case "cinemaSeek":
-            if (cinema != null)
+            if (cinema != null && systemOutput == null)
             {
                 cinema.Seek(long.Parse(value));
                 State();

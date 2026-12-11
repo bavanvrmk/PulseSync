@@ -11,8 +11,16 @@ if(!(Test-Path "$sdk/lib/net462/Microsoft.Web.WebView2.Wpf.dll")){
     Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg" -OutFile "$cache/sdk.zip"
     Expand-Archive "$cache/sdk.zip" $sdk -Force
 }
-$managed=Get-Item "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll","$sdk/lib/net462/Microsoft.Web.WebView2.Wpf.dll"
-$refs = @($metadata, "$fx/System.Runtime.dll", "$fx/System.Runtime.WindowsRuntime.dll", "$fx/System.ObjectModel.dll", "$fx/System.dll", "$fx/System.Core.dll", "$fx/System.Web.Extensions.dll", "$fx/System.Xaml.dll", "$fx/WPF/WindowsBase.dll", "$fx/WPF/PresentationCore.dll", "$fx/WPF/PresentationFramework.dll") + $managed.FullName
+$audioCache = "$PSScriptRoot/build/audio-sdk"
+$audioZip = "$audioCache/naudio.zip"
+$null = New-Item -ItemType Directory -Force $audioCache
+if (!(Test-Path $audioZip)) {
+    Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/naudio/1.10.0/naudio.1.10.0.nupkg' -OutFile $audioZip
+}
+if ((Get-FileHash $audioZip).Hash -ne 'E4A80EED41DAD794695F9C114432DE4667D20BDFA80825AA94D159708CF29217') { throw 'Unexpected NAudio package hash.' }
+Expand-Archive $audioZip "$audioCache/package" -Force
+$managed=Get-Item "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll","$sdk/lib/net462/Microsoft.Web.WebView2.Wpf.dll","$audioCache/package/lib/net35/NAudio.dll"
+$refs = @($metadata, "$fx/System.Runtime.dll", "$fx/System.Runtime.WindowsRuntime.dll", "$fx/System.ObjectModel.dll", "$fx/System.dll", "$fx/System.Core.dll", "$fx/System.Web.Extensions.dll", "$fx/System.IO.Compression.dll", "$fx/System.IO.Compression.FileSystem.dll", "$fx/System.Xaml.dll", "$fx/WPF/WindowsBase.dll", "$fx/WPF/PresentationCore.dll", "$fx/WPF/PresentationFramework.dll") + $managed.FullName
 $refs = $refs | ForEach-Object { "/r:$_" }
 $files = Get-ChildItem "$PSScriptRoot/src/*.cs" | ForEach-Object FullName
 $resources=@(Get-ChildItem "$PSScriptRoot/ui" -File) + $managed + @(Get-Item "$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt")
