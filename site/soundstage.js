@@ -4,8 +4,6 @@
   const room = document.querySelector(".sound-story");
   const canvas = document.getElementById("room-scene");
   const ctx = canvas.getContext("2d");
-  const map = document.getElementById("map");
-  const reading = document.getElementById("reading");
   const sticky = document.querySelector(".sound-sticky");
   const hitAreas = [];
   let selectionScroll = 0;
@@ -30,52 +28,48 @@
   };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  let paused = false,
-    clock = 0,
+  let clock = 0,
     lastFrame = 0;
   let playhead = 0;
   let previousTarget = -1;
   const arrivals = new Map();
-  document.fonts.ready.then(schedule);
-  const motionButton = document.querySelector(".motion-toggle");
-  motionButton.addEventListener("click", () => {
-    paused = !paused;
-    motionButton.textContent = paused ? "Resume animation" : "Pause animation";
-    schedule();
-  });
+  document.fonts.load('600 24px "Space Grotesk"').then(schedule, schedule);
   function schedule() {
     if (visible && !frame && !document.hidden)
       frame = requestAnimationFrame(draw);
   }
 
-  for (const position of positions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = position.code;
-    button.setAttribute("aria-label", position.name);
-    button.setAttribute("aria-pressed", String(position === selected));
-    button.addEventListener("click", () => {
-      selected = position;
-      for (const item of map.children)
-        item.setAttribute("aria-pressed", String(item === button));
-      reading.textContent = position.name;
-      canvas.setAttribute(
-        "aria-label",
-        "Windows host routing audio to " +
-          position.name +
-          " in the six-channel layout.",
-      );
-      selectedAt = performance.now();
-      selectionScroll = window.scrollY;
-      schedule();
-    });
-    map.append(button);
+  function selectDevice(position) {
+    selected = position;
+    canvas.setAttribute(
+      "aria-label",
+      "Windows host routing audio. " + position.name + " selected.",
+    );
+    selectedAt = performance.now();
+    selectionScroll = window.scrollY;
+    schedule();
   }
+  canvas.addEventListener("keydown", (event) => {
+    const direction = {
+      ArrowRight: 1,
+      ArrowDown: 1,
+      ArrowLeft: -1,
+      ArrowUp: -1,
+    }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    selectDevice(
+      positions[
+        (positions.indexOf(selected) + direction + positions.length) %
+          positions.length
+      ],
+    );
+  });
 
   function draw(now) {
     frame = 0;
     if (!visible || !ctx) return;
-    const moving = !paused && !reduced.matches;
+    const moving = !reduced.matches;
     const delta = Math.min(64, now - lastFrame);
     if (moving) clock += delta;
     lastFrame = now;
@@ -411,7 +405,8 @@
       if (showTitle) {
         ctx.textAlign = "center";
         ctx.fillStyle = "#fff3e5";
-        ctx.font = "700 " + screenWidth * 0.079 + "px BarlowCond, sans-serif";
+        ctx.font =
+          "600 " + screenWidth * 0.067 + 'px "Space Grotesk", sans-serif';
         const brand = "Reeved",
           mode = " Surround";
         const offset =
@@ -464,7 +459,7 @@
   });
   canvas.addEventListener("click", (event) => {
     const area = hitAt(event);
-    if (area) map.children[positions.indexOf(area.p)].click();
+    if (area) selectDevice(area.p);
   });
   new ResizeObserver(schedule).observe(canvas);
   window.addEventListener("scroll", schedule, { passive: true });

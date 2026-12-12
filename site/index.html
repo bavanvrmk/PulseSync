@@ -107,31 +107,19 @@
               <ol class="route-steps">
                 <li>Select Reeved Surround.</li>
                 <li>Assign each device a channel.</li>
-                <li>Tap a channel to follow it.</li>
+                <li>Tap a device to follow its signal.</li>
               </ol>
-              <button class="motion-toggle" type="button">
-                Pause animation
-              </button>
             </div>
             <div class="sound-stage">
               <canvas
                 id="room-scene"
+                tabindex="0"
+                aria-description="Use the arrow keys to highlight a device."
                 width="720"
                 height="540"
                 role="img"
                 aria-label="Windows host routing audio to a six-channel surround layout. Front left selected."
               ></canvas>
-              <div class="channel-selector">
-                <div class="channel-caption">
-                  <span>5.1 SURROUND</span
-                  ><strong id="reading" aria-live="polite">Front left</strong>
-                </div>
-                <div
-                  id="map"
-                  role="group"
-                  aria-label="Select a surround channel"
-                ></div>
-              </div>
             </div>
           </div>
         </div>
@@ -321,6 +309,25 @@
             href="https://github.com/bavanvrmk/Reeved/blob/main/docs/surround.md"
             >Setup guide ↗</a
           >
+          <p class="credit">
+            Made with
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              role="img"
+              aria-label="love"
+            >
+              <path
+                d="M12 21 3.4 12.4C-2.3 6.3 6.5-1.2 12 5.6c5.5-6.8 14.3.7 8.6 6.8Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+            by <a href="https://bavanvrmk.github.io/bavanvrmk/">bavanvrmk</a>
+          </p>
         </nav>
       </div>
     </footer>

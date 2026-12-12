@@ -1,4 +1,10 @@
 @font-face {
+  font-family: "Space Grotesk";
+  font-weight: 600;
+  src: url(space-grotesk.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
   font-family: BarlowCond;
   src: url(display.ttf) format("truetype");
   font-weight: 700;
@@ -853,52 +859,6 @@ details[open] summary:after {
   width: 100%;
   height: clamp(280px, 38vw, 565px);
 }
-.channel-selector {
-  width: min(95%, 440px);
-  margin: 0 auto;
-}
-.channel-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.channel-caption span {
-  font: 12px var(--mono);
-  letter-spacing: 0.08em;
-  color: #c7c8bb;
-}
-.channel-caption strong {
-  color: #ffb087;
-}
-#map {
-  display: flex;
-  justify-content: space-between;
-  max-width: none;
-  margin: 0;
-  background: transparent;
-  gap: 2px;
-  border-top: 1px solid #64695c;
-}
-#map button {
-  width: auto;
-  min-width: 0;
-  flex: 1;
-  height: 46px;
-  background: none;
-  color: #efecdc;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  font: 700 13px var(--mono);
-}
-#map button:hover,
-#map button[aria-pressed="true"] {
-  background: transparent;
-  color: #ffad82;
-  border-bottom: 2px solid currentColor;
-}
 .capture .capture-image,
 .dark .capture .capture-image,
 .timecard {
@@ -1007,9 +967,6 @@ details[open] summary:after {
   #room-scene {
     height: clamp(205px, 34svh, 340px);
   }
-  .channel-selector {
-    width: 100%;
-  }
   .art {
     overflow: clip;
   }
@@ -1054,16 +1011,7 @@ details[open] summary:after {
   font-weight: 650;
   text-decoration: none;
 }
-.motion-toggle {
-  background: none;
-  border: 0;
-  border-bottom: 1px solid #73776b;
-  color: #dadcce;
-  font: 12px var(--mono);
-  min-height: 44px;
-  padding: 4px 0;
-  margin-top: 10px;
-}
+
 .download-strip {
   display: flex;
   align-items: center;
@@ -1115,11 +1063,7 @@ details[open] summary:after {
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .motion-toggle {
-    display: none;
-  }
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .download-page h1,
   .intro h1 {
@@ -1257,4 +1201,34 @@ details[open] summary:after {
   width: 90%;
   height: 94.8%;
   border-radius: 9% / 4.4%;
+}
+
+#room-scene:focus-visible {
+  outline: 2px solid #ffae88;
+  outline-offset: -6px;
+}
+.outro nav {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-left: auto;
+  color: #d5d5c9;
+  font-weight: 400;
+}
+.credit svg {
+  color: #f29675;
+}
+.credit a {
+  font-weight: 600;
+  color: var(--paper);
+}
+@media (max-width: 600px) {
+  .credit {
+    width: 100%;
+    margin-left: 0;
+  }
 }
