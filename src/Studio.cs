@@ -31,6 +31,31 @@ sealed class Studio
     SpeakerHub speakerHub;
     VlcSurround cinema;
     SystemSurround systemOutput;
+    string installedOutput = InstalledEndpoint.RegisteredId();
+    bool pickerSelected, automaticRoute, defaultPrivate;
+    void CheckPicker()
+    {
+        if (!ready) return;
+        if (installedOutput == null) installedOutput = InstalledEndpoint.RegisteredId();
+        if (installedOutput == null) return;
+        ApplyPickerSelection(InstalledEndpoint.Selected(installedOutput));
+    }
+    void ApplyPickerSelection(bool selected)
+    {
+        if (pickerSelected == selected) return;
+        pickerSelected = selected;
+        if (!selected)
+        {
+            if (automaticRoute && endpointId == installedOutput) StopOutput();
+            automaticRoute = false;
+            return;
+        }
+        if (role == "local") Host(defaultPrivate, false);
+        if (role != "host") return;
+        endpoints = RenderEndpoint.List();
+        StartOutput(installedOutput, false);
+        automaticRoute = systemOutput != null;
+    }
     bool settingUpCable;
     async void InstallCable()
     {
@@ -72,6 +97,7 @@ sealed class Studio
     Studio()
     {
         win.Content = view;
+        win.StateChanged += (s, e) => Emit(new { type = "windowVisibility", minimized = win.WindowState == WindowState.Minimized });
         win.Loaded += async (s, e) =>
         {
             try
@@ -144,6 +170,7 @@ sealed class Studio
         refreshing = true;
         try
         {
+            CheckPicker();
             await media.Refresh();
         }
         catch (Exception err)
@@ -165,7 +192,7 @@ sealed class Studio
                    surround = new { channel = speakerChannel, status = speakerStatus,
                                     late = hostSpeaker == null ? (long?)null : hostSpeaker.Late,
                                     rendered = hostSpeaker == null ? (long?)null : hostSpeaker.Frames,
-                                    outputs = endpoints, endpoint = endpointId, capturing = systemOutput != null,
+                                    installedEndpoint = installedOutput, outputs = endpoints, endpoint = endpointId, capturing = systemOutput != null,
                                     outputStatus = systemOutput == null ? endpointError : systemOutput.Description,
                                     counts = speakerHub == null ? new int[6] : speakerHub.Counts,
                                     file = cinema == null ? "" : cinema.FileName,
@@ -273,6 +300,7 @@ sealed class Studio
     }
     void StopOutput()
     {
+        automaticRoute = false;
         ++outputVersion;
         if (systemOutput != null) { ++toneVersion; toneLabel = ""; }
         if (systemOutput == null) return;
@@ -281,7 +309,7 @@ sealed class Studio
         systemOutput = null;
         speakerHub.Reset();
     }
-    void StartOutput(string id)
+    void StartOutput(string id, bool remember = true)
     {
         if (speakerHub == null) return;
         StopOutput();
@@ -303,7 +331,7 @@ sealed class Studio
                 endpointError = err.Message;
                 State();
             }));
-            File.WriteAllText(OutputPreference, id);
+            if (remember) File.WriteAllText(OutputPreference, id);
         }
         catch (Exception err) { StopOutput(); endpointError = err.GetBaseException().Message; }
     }
@@ -426,6 +454,40 @@ sealed class Studio
             }
         }
     }
+    void Host(bool priv, bool restore)
+    {
+        string pin = priv ? Discovery.KeyText(Wire.Random(8)) : "";
+        byte[] key = priv ? Discovery.PrivateKey(pin) : Wire.Random(16);
+        var r = Bind(key);
+        try
+        {
+            speakerHub = new SpeakerHub();
+            cinema = new VlcSurround(speakerHub, win);
+            r.SpeakerStream += speakerHub.Serve;
+            r.Host("127.0.0.1");
+            label = Environment.MachineName;
+            discovery.Advertise(r.Port, label, priv ? "private" : Discovery.KeyText(key));
+            role = "host";
+            try
+            {
+                endpoints = RenderEndpoint.List();
+                if (restore && pickerSelected && !String.IsNullOrEmpty(installedOutput))
+                {
+                    StartOutput(installedOutput, false);
+                    automaticRoute = systemOutput != null;
+                }
+                else if (restore && File.Exists(OutputPreference)) StartOutput(File.ReadAllText(OutputPreference));
+            }
+            catch (Exception err) { endpointError = err.GetBaseException().Message; }
+            code = pin;
+            note = priv ? "Private session started" : "Public session started";
+        }
+        catch
+        {
+            Leave();
+            throw;
+        }
+    }
     void Handle(Dictionary<string, object> data)
     {
         string op = (string)data["op"];
@@ -437,45 +499,28 @@ sealed class Studio
                 Emit(new { type = "levels", scope, page = value, output = value == "playback" ? outputMeter.Read() : null,
                            channels = value == "surround" && speakerHub != null ? speakerHub.ReadLevels() : null });
             break;
+        case "policyLink":
+            if (value == "youtube") System.Diagnostics.Process.Start("https://www.youtube.com/t/terms");
+            else if (value == "google") System.Diagnostics.Process.Start("https://policies.google.com/privacy");
+            else if (value == "driver") System.Diagnostics.Process.Start("https://vb-audio.com/Services/licensing.htm");
+            break;
+        case "roomPrivacy":
+            defaultPrivate = value == "private";
+            break;
         case "ready":
+            defaultPrivate = value == "private";
             ready = true;
+            CheckPicker();
             State();
             break;
         case "refresh":
             discovery.Search();
             State();
             break;
-        case "host": {
-            bool priv = value == "private";
-            string pin = priv ? Discovery.KeyText(Wire.Random(8)) : "";
-            byte[] key = priv ? Discovery.PrivateKey(pin) : Wire.Random(16);
-            var r = Bind(key);
-            try
-            {
-                speakerHub = new SpeakerHub();
-                cinema = new VlcSurround(speakerHub, win);
-                r.SpeakerStream += speakerHub.Serve;
-                r.Host("127.0.0.1");
-                label = Environment.MachineName;
-                discovery.Advertise(r.Port, label, priv ? "private" : Discovery.KeyText(key));
-                role = "host";
-                try
-                {
-                    endpoints = RenderEndpoint.List();
-                    if (File.Exists(OutputPreference)) StartOutput(File.ReadAllText(OutputPreference));
-                }
-                catch (Exception err) { endpointError = err.GetBaseException().Message; }
-                code = pin;
-                note = priv ? "Private session started" : "Public session started";
-            }
-            catch
-            {
-                Leave();
-                throw;
-            }
+        case "host":
+            Host(value == "private", true);
             State();
             break;
-        }
         case "join": {
             var target = discovery.List().FirstOrDefault(x => x.id == value);
             if (target == null)

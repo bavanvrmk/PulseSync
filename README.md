@@ -11,7 +11,7 @@ PulseSync controls selected media players on Windows and Android over a local ne
 
 ## Windows surround output
 
-On dev, host a Windows room, open **Surround**, and start routing a dedicated virtual playback endpoint. Choose that endpoint in Windows Sound or your media app. Windows and Android receivers play their assigned channels. For a local movie with a delayed picture, use the optional VLC file player. [Surround setup and calibration](docs/surround.md)
+On dev, the Windows MSI includes the virtual output and speaker-picker listener. Selecting **PulseSync Surround** starts routing to the hosted room. The portable EXE supports manual endpoint routing. Windows and Android receivers play their assigned channels. For a local movie with a delayed picture, use the optional VLC file player. [Surround setup and calibration](docs/surround.md)
 
 On the development branch, the Windows host can locate speaker markers in a calibrated room photo and share estimated distances and channel assignments. [Try experimental speaker placement](docs/placement.md)
 

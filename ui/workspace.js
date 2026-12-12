@@ -75,6 +75,7 @@ class Workspace {
         private: $("privateDefault").value === "private",
         buffer: $("bufferDefault").value,
       };
+      post("roomPrivacy", this.settings.private ? "private" : "public");
       localStorage.setItem("studio.preferences", JSON.stringify(this.settings));
       $("cinemaDelay").value = this.settings.buffer;
       $("prefsFeedback").textContent = "Preferences saved on this device.";

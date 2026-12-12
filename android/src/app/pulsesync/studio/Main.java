@@ -351,6 +351,15 @@ public final class Main extends Activity {
     void handle(JSONObject d) throws Exception {
         String op = d.getString("op"), v = d.optString("value");
         switch (op) {
+            case "policyLink": {
+                String url;
+                if ("youtube".equals(v)) url = "https://www.youtube.com/t/terms";
+                else if ("google".equals(v)) url = "https://policies.google.com/privacy";
+                else if ("driver".equals(v)) url = "https://vb-audio.com/Services/licensing.htm";
+                else break;
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                break;
+            }
             case "enableLevels":
                 requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 74);
                 break;

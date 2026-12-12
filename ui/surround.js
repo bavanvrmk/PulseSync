@@ -178,6 +178,8 @@ class SurroundOutput {
         : "";
     $("hostSinkRow").hidden = !(host && s.capturing);
     if (!host) { this.capturing = false; return; }
+    $("pickerHint").hidden = !s.installedEndpoint;
+    $("manualOutputSetup").hidden = !!s.installedEndpoint;
     const outputs = s.outputs || [];
     const picker = $("windowsEndpoint");
     const key = JSON.stringify([outputs, s.endpoint]);

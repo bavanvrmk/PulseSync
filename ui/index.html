@@ -83,6 +83,7 @@
             <figcaption id="signalLabel">Output level</figcaption>
 
             <canvas id="history" width="420" height="76" role="img" aria-label="Recent audio levels"></canvas>
+            <p hidden id="meterPermissionReason">Android requires audio recording permission to measure playback levels for this meter.</p>
             <button type="button" hidden id="enableLevels">Enable audio visualizer</button><div class="levelTrack"><i id="levelFill"></i></div>
             <output id="levelText" aria-live="off">Unavailable</output>
           </figure>
@@ -96,6 +97,7 @@
           <span id="selectedCount"></span>
         </div>
         <div id="sources" class="card"></div>
+        <p id="permissionReason" hidden>Android notification access lets PulseSync find active media sessions and send play or pause to the players you select.</p>
         <button id="permission" hidden>Allow media access</button>
       </section>
       <section id="surround" hidden>
@@ -160,7 +162,8 @@
             <div class="inputrow"><button class="primary" id="captureOutput">Start routing</button>
               <button id="refreshOutputs">Refresh outputs</button></div>
             <p id="outputStatus" role="status"></p>
-            <details><summary>Set up a dedicated output</summary>
+            <p id="pickerHint" hidden>Select PulseSync Surround in Windows Sound to route to this room automatically.</p>
+            <details id="manualOutputSetup"><summary>Set up a dedicated output</summary>
               <p>Use a spare virtual playback device. If needed, install VB-CABLE and restart Windows when prompted. In Sound, rename its playback endpoint to PulseSync Surround. Choose 5.1 if supported, then select that same output in Windows or in your media app.</p>
               <button id="soundSettings">Windows Sound</button>
               <button id="installCable">Install VB-CABLE</button>
@@ -228,6 +231,7 @@
             /><button class="primary">Add to playlist</button>
           </div>
         </form>
+        <p>Using the YouTube player means you agree to the <a href="https://www.youtube.com/t/terms" data-policy="youtube">YouTube Terms of Service</a>. Google handles player requests under its <a href="https://policies.google.com/privacy" data-policy="google">Privacy Policy</a>.</p>
         <p id="queueFeedback" role="status"></p>
         <div id="importPreview" hidden></div>
         <div id="screen">
@@ -342,6 +346,15 @@
             Room presets and preferences are saved on this device. YouTube
             playback requires an internet connection.
           </p>
+          <details><summary>Privacy and data use</summary>
+            <p>Nearby devices can see a hosting computer’s name or Android model and its room access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
+            <p>A private code controls admission. Room traffic is authenticated and travels without encryption. Use a trusted network. Stop routing or leave the room to end audio sharing.</p>
+            <p>The Android visualizer requests audio permission to measure output levels. Optional notification access lets PulseSync control active media sessions. Revoke these permissions in Android Settings. The room placement tool processes the selected photo on the host. Applying positions shares the estimated coordinates and channel assignments.</p>
+            <p>This device stores preferences, a generated device ID, playlists and presets until you remove them or clear the app data. YouTube receives video or playlist requests and connection information, including your IP address, when the player or video metadata loads. Its embedded player may use cookies or similar storage. <a href="https://policies.google.com/privacy" data-policy="google">Google Privacy Policy</a>.</p>
+          </details>
+          <details><summary>Third-party software</summary>
+            <p>QR Code Generator by Kazuhiko Arase uses the MIT license. jsQR uses Apache License 2.0. Windows builds use NAudio under the Microsoft Public License and Microsoft WebView2. The installer includes VB-CABLE donationware by VB-Audio. <a href="https://vb-audio.com/Services/licensing.htm" data-policy="driver">VB-Audio licensing and support</a>.</p>
+          </details>
         </div>
       </section>
       <p id="notice" role="status"></p>

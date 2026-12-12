@@ -116,6 +116,7 @@ class SignalDisplay {
       if (data !== this.readings) { this.samples.fill(0); this.drawHistory(); }
       const amp = data.output ?? data.receiver;
       $("enableLevels").hidden = !data.needsPermission;
+      $("meterPermissionReason").hidden = !data.needsPermission;
       const value = levelFraction(amp || 0);
 
       $("levelFill").style.transform = "scaleX(" + value + ")";

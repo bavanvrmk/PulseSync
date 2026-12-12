@@ -2,8 +2,8 @@ param([string]$Sdk=$env:ANDROID_HOME,[string]$Output="$PSScriptRoot/../PulseSync
       [string]$SigningKeyStore,[string]$SigningAlias)
 $ErrorActionPreference='Stop'
 if(!$Sdk){$Sdk="$env:LOCALAPPDATA/Android/Sdk"}
-$androidJar=Join-Path $Sdk 'platforms/android-35/android.jar'
-$tools=Join-Path $Sdk 'build-tools/35.0.0'
+$androidJar=Join-Path $Sdk 'platforms/android-36/android.jar'
+$tools=Join-Path $Sdk 'build-tools/36.0.0'
 $work=New-Item -Type Directory -Force "$PSScriptRoot/build"
 $class=New-Item -Type Directory -Force "$work/classes"
 $dex=New-Item -Type Directory -Force "$work/dex"

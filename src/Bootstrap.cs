@@ -48,7 +48,15 @@ static class Bootstrap
                            ? Assembly.LoadFrom(Path.Combine(Assets, name + ".dll"))
                            : null;
             };
-            Studio.Run();
+            if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PulseSyncEndpoint.exe")))
+            {
+                bool first;
+                using (var instance = new System.Threading.Mutex(true, InstalledEndpoint.AppMutex, out first))
+                {
+                    if (first) Studio.Run();
+                }
+            }
+            else Studio.Run();
         }
         catch (Exception e)
         {

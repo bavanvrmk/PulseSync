@@ -1,5 +1,15 @@
 # Windows surround output on dev
 
+Install **PulseSync-Setup.msi** on the Windows host. Setup includes the signed VB-Audio driver, names the primary playback output **PulseSync Surround**, and installs a listener for the Windows speaker picker. If Windows needs a restart to publish the device, the listener completes setup at sign-in.
+
+Select **PulseSync Surround** in the Windows speaker picker. PulseSync opens if needed, uses your hosted room, or creates one with the access setting from Settings. Join that room on each receiver and connect its assigned speaker position. Switching the Windows default back to your speakers stops the automatic route and keeps the room open. Leaving or stopping manually holds until the next selection. A PC already acting as a guest keeps its receiver role. App-specific output overrides in Volume Mixer do not change the system picker selection.
+
+Setup reuses the primary VB-CABLE playback endpoint when already installed. Uninstall restores its original label, or removes the driver if PulseSync installed it. VB-CABLE is donationware from VB-Audio. [Support VB-Audio and review licensing](https://vb-audio.com/Services/licensing.htm)
+
+Build the installer with `./windows/build.ps1`.
+
+### Portable executable and manual routing
+
 1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows room and open **Surround → Set up a dedicated output → Install VB-CABLE**. PulseSync downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)
 2. Open **Windows Sound** from the setup panel. On the Playback tab, open the virtual playback device’s Properties and change its name to **PulseSync Surround**. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels PulseSync receives.
 3. In **Surround → Windows sound output**, refresh outputs, select the same endpoint and choose **Start routing**. Select it as the Windows output or assign individual apps to it in the Windows volume mixer. Keep the host running. PulseSync remembers its endpoint ID the next time you host. **Stop routing** clears that preference.

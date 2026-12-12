@@ -29,7 +29,19 @@ function request(line) {
 const player = new SharedPlayer(request, now);
 const surround = new SurroundOutput(post);
 const signals = new SignalDisplay();
+let windowMinimized = false;
+function visiblePlayer() { return !windowMinimized && !document.hidden && tab === "youtube"; }
+function updatePlayerVisibility() {
+  if (visiblePlayer() && !player.active) player.enter();
+  else if (!visiblePlayer() && player.active) player.leave();
+}
+document.addEventListener("visibilitychange", updatePlayerVisibility);
 function receive(data) {
+  if (data.type === "windowVisibility") {
+    windowMinimized = data.minimized;
+    updatePlayerVisibility();
+    return;
+  }
   if (data.type === "levels") { signals.receive(data); return; }
   if (data.type === "pcm") {
     if (data.scope === state.scope) surround.block(data);
@@ -49,7 +61,7 @@ function receive(data) {
       surround.flush();
       coordinator = new VideoRoom(now, publish);
       player.reset();
-      if (tab === "youtube") player.enter();
+      if (visiblePlayer()) player.enter();
     }
     render();
   } else if (data.type === "request" && state.role === "host") {
@@ -107,7 +119,7 @@ function tabs(name) {
     $(name).animate([{ transform: "translateY(7px)" }, { transform: "none" }],
       { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   window.scrollTo(0, 0);
-  if (name === "youtube") player.enter();
+  if (visiblePlayer()) player.enter();
   if (name === "sessions") post("refresh");
   if (state.platform) render();
 }
@@ -170,6 +182,7 @@ function render() {
   $("leave").hidden = state.role === "local";
   $("notice").textContent = state.note;
   $("permission").hidden = state.permission;
+  $("permissionReason").hidden = state.permission;
   $("legacy").hidden = state.platform !== "Windows";
   const n = state.sources.filter((s) => s.selected).length;
   $("roomDevices").textContent = state.count;
@@ -288,7 +301,10 @@ $("manualForm").onsubmit = (e) => {
   e.preventDefault();
   post("manual", $("invite").value.trim());
 };
+for (const link of document.querySelectorAll("a[data-policy]")) {
+  link.onclick = (event) => { event.preventDefault(); post("policyLink", link.dataset.policy); };
+}
 const workspace = new Workspace();
 const placement = new Placement();
 tabs(workspace.settings.start);
-post("ready");
+post("ready", workspace.settings.private ? "private" : "public");
