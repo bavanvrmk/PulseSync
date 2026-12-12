@@ -108,12 +108,20 @@
         </div>
         <div class="card formcard">
           <p id="spHint">Join a Windows-hosted reeve to connect a speaker.</p>
-          <label id="hostSinkRow" hidden>Local speaker output<select id="hostSink"></select></label>
-          <label for="spChannel">This device plays</label>
-          <div class="inputrow">
-            <select id="spChannel" aria-label="Speaker position"></select
-            ><button id="spConnect" class="primary">Connect speaker</button>
-          </div>
+          <label id="hostSinkRow" hidden><span>Local speaker output</span><select id="hostSink"></select></label>
+          <fieldset id="speakerPositions">
+            <legend>This device plays</legend>
+            <div class="speaker-map">
+              <svg class="listening-seat" aria-hidden="true" viewBox="0 0 48 48"><path d="M10 24v-9a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v9M11 23h26M8 20v13a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V20M12 36v3m24-3v3"/></svg>
+              <label class="speaker-choice front-left"><input type="radio" name="speakerPosition" value="0" aria-label="Front left"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="9" y="4" width="18" height="28" rx="3"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="23" r="5"/></svg></label>
+              <label class="speaker-choice center"><input type="radio" name="speakerPosition" value="2" aria-label="Center"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="2" y="11" width="32" height="14" rx="3"/><circle cx="10" cy="18" r="3"/><circle cx="26" cy="18" r="3"/><path d="M16 18h4"/></svg></label>
+              <label class="speaker-choice front-right"><input type="radio" name="speakerPosition" value="1" aria-label="Front right"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="9" y="4" width="18" height="28" rx="3"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="23" r="5"/></svg></label>
+              <label class="speaker-choice subwoofer"><input type="radio" name="speakerPosition" value="3" aria-label="Subwoofer (LFE)"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="5" y="5" width="26" height="26" rx="4"/><circle cx="18" cy="18" r="8"/><circle cx="18" cy="18" r="3"/></svg></label>
+              <label class="speaker-choice rear-left"><input type="radio" name="speakerPosition" value="4" aria-label="Surround left"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="9" y="4" width="18" height="28" rx="3"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="23" r="5"/></svg></label>
+              <label class="speaker-choice rear-right"><input type="radio" name="speakerPosition" value="5" aria-label="Surround right"><svg aria-hidden="true" viewBox="0 0 36 36"><rect x="9" y="4" width="18" height="28" rx="3"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="23" r="5"/></svg></label>
+            </div>
+          </fieldset>
+          <button id="spConnect" class="primary">Connect speaker</button>
           <label for="spTrim"
             >Output timing <output id="spTrimValue">0 ms</output></label
           >

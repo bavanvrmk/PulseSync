@@ -19,12 +19,10 @@ class SurroundOutput {
       250,
       Math.max(-250, Number(localStorage.getItem("speakerTrim")) || 0),
     );
-    const channel = $("spChannel");
-    speakerNames.forEach((n, i) => channel.add(new Option(n, String(i))));
-    channel.value = localStorage.getItem("speakerChannel") || "0";
-    if (channel.selectedIndex < 0) channel.selectedIndex = 0;
-    channel.onchange = () =>
-      localStorage.setItem("speakerChannel", channel.value);
+    this.positions = Array.from($("speakerPositions").querySelectorAll("input"));
+    this.selectChannel(Number(localStorage.getItem("speakerChannel") || 0));
+    for (const position of this.positions)
+      position.onchange = () => this.selectChannel(Number(position.value));
     $("spConnect").onclick = async () => {
       if (this.channel >= 0) {
         this.flush();
@@ -41,7 +39,7 @@ class SurroundOutput {
         this.frames = 0;
         send("trim", String(this.trim));
         if (this.capturing) send("hostSink", $("hostSink").value);
-        send("speaker", channel.value);
+        send("speaker", String(this.selectedChannel));
       } catch (e) {
         $("spStats").textContent = e.message;
       }
@@ -76,6 +74,12 @@ class SurroundOutput {
     $("cinemaSeek").onchange = (e) =>
       send("cinemaSeek", String(Math.round(e.target.value)));
     $("cinemaTest").onclick = () => send("cinemaTest");
+  }
+  selectChannel(channel) {
+    const position = this.positions.find(input => Number(input.value) === channel) || this.positions[0];
+    position.checked = true;
+    this.selectedChannel = Number(position.value);
+    localStorage.setItem("speakerChannel", position.value);
   }
   flush() {
     for (const node of this.nodes) {
@@ -167,7 +171,7 @@ class SurroundOutput {
           ? "Select Reeved Surround in the Windows speaker picker to host a reeve and route audio automatically."
           : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
-    $("spChannel").disabled = next >= 0;
+    $("speakerPositions").disabled = next >= 0;
     $("spConnect").disabled = !host && state.role !== "guest";
     $("spConnect").textContent =
       next >= 0 ? "Disconnect speaker" : "Connect speaker";

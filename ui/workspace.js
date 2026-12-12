@@ -94,7 +94,7 @@ class Workspace {
   deviceConfig() {
     return {
       id: this.id,
-      channel: Number($("spChannel").value),
+      channel: surround.selectedChannel,
       trim: surround.trim,
       platform: state.platform === "Android" ? "Android" : "Windows",
     };
@@ -173,8 +173,7 @@ class Workspace {
   localConfig(c) {
     if (!c || !this.validConfig(c.channel, c.trim)) return;
     const same = surround.channel === c.channel;
-    $("spChannel").value = String(c.channel);
-    $("spChannel").onchange();
+    surround.selectChannel(c.channel);
     $("spTrim").value = String(c.trim);
     $("spTrim").oninput({ target: $("spTrim") });
     if (surround.channel >= 0 && !same) post("speaker", String(c.channel));
