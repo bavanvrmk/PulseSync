@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f2e9" />
+    <meta
+      name="description"
+      content="Sync YouTube playback and turn Windows and Android devices on your local network into surround speakers with Reeved."
+    />
+    <title>Reeved — Shared playback & surround sound</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="display.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="site.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap mast">
+      <a href="#main" class="brand" aria-label="Reeved home"
+        ><img src="mark.svg" alt="" width="33" height="33" />Reeved</a
+      >
+      <nav aria-label="Main navigation">
+        <a href="#listen">Surround</a><a href="#watch">YouTube sync</a
+        ><a class="source" href="https://github.com/bavanvrmk/Reeved"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="wrap hero">
+        <div class="intro">
+          <p class="kicker"><span></span> LOCAL NETWORK AUDIO</p>
+          <h1>
+            One room.<br /><span class="phrase"
+              ><em>Many</em> <span>speakers.</span></span
+            >
+          </h1>
+          <p class="lead">
+            Turn the devices around you into a surround system. Or open YouTube
+            together and keep every screen on the same beat.
+          </p>
+          <a class="cta" href="#downloads"
+            >Get Reeved <span aria-hidden="true">↓</span></a
+          ><small>Windows x64 &nbsp;/&nbsp; Android 8+</small>
+        </div>
+        <div
+          class="art"
+          role="img"
+          aria-label="Two sculpted black loudspeakers on a vermilion stage"
+        >
+          <div class="horizon"></div>
+          <div class="soundrings"></div>
+          <div class="scene">
+            <div class="cab left">
+              <i class="port"></i><i class="tweeter"></i><i class="woofer"></i
+              ><i class="bolts"></i>
+            </div>
+            <div class="cab right">
+              <i class="port"></i><i class="tweeter"></i><i class="woofer"></i
+              ><i class="bolts"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="dark" id="listen">
+        <div class="wrap spread">
+          <div class="copy">
+            <p class="kicker">SURROUND MODE</p>
+            <h2>A place for<br />every speaker.</h2>
+            <p>
+              Select Reeved Surround in the Windows speaker picker. Join the
+              same reeve on your other devices and give each one a channel.
+            </p>
+            <p class="demo-hint">
+              Explore the six positions on the map
+              <span aria-hidden="true">↗</span>
+            </p>
+          </div>
+          <div class="desk">
+            <div class="desk-head">
+              <strong>Speaker layout</strong><span>5.1 CHANNELS</span>
+            </div>
+            <div id="map" aria-label="Interactive surround layout" role="group">
+              <span class="listener" aria-hidden="true"></span>
+            </div>
+            <div class="meterline">
+              <span id="reading" aria-live="polite">Front left</span
+              ><span class="channel-indicator" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="watch" class="wrap watch">
+        <div class="timecard">
+          <div class="time-top">
+            <span>SYNC PREVIEW</span
+            ><span id="sync-state" role="status">Ready</span>
+          </div>
+          <strong id="timecode" aria-label="Preview time">00:42</strong>
+          <div class="rails">
+            <div><span>HOST</span><i></i></div>
+            <div><span>PHONE</span><i></i></div>
+          </div>
+          <button class="preview-control" type="button" id="preview-play">
+            Play preview</button
+          ><button
+            class="preview-control"
+            type="button"
+            id="preview-buffer"
+            disabled
+          >
+            Simulate buffering
+          </button>
+        </div>
+        <div class="copy">
+          <p class="kicker">YOUTUBE SYNC</p>
+          <h2>Buffer together.<br />Play together.</h2>
+          <p>
+            Add a video or playlist to the shared queue. When a viewer needs to
+            buffer, the group holds its place and resumes together.
+          </p>
+        </div>
+      </section>
+      <section id="downloads" class="downloads">
+        <div class="wrap">
+          <p class="kicker">DOWNLOAD · V5.4.2</p>
+          <h2>Set up your reeve.</h2>
+          <div class="files">
+            <a
+              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Setup.msi"
+              ><strong>Windows installer</strong
+              ><span>Includes the surround output device</span><b>MSI ↓</b></a
+            >
+            <a
+              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved.exe"
+              ><strong>Windows portable</strong
+              ><span>Standalone app with manual routing</span><b>EXE ↓</b></a
+            >
+            <a
+              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Android.apk"
+              ><strong>Android</strong
+              ><span>Development-signed APK for sideloading</span
+              ><b>APK ↓</b></a
+            >
+          </div>
+          <details>
+            <summary>How do I connect my devices?</summary>
+            <p>
+              Connect them to the same local network. Create a reeve on one
+              device and select it under Reeves on the others. Choose a private
+              code when you want to control who joins.
+            </p>
+          </details>
+          <details>
+            <summary>What do I need for surround sound?</summary>
+            <p>
+              Install the Windows MSI on a Windows 10 or 11 x64 host with .NET
+              Framework 4.7.2 or later and WebView2. Select Reeved Surround as
+              the output. On each receiver, open Surround, select its position,
+              and connect the speaker.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#main"
+        ><img src="mark.svg" width="26" height="26" alt="" />Reeved</a
+      ><a href="https://github.com/bavanvrmk/Reeved/releases/tag/v5.4.2"
+        >Release notes ↗</a
+      ><a href="https://github.com/bavanvrmk/Reeved/blob/main/docs/surround.md"
+        >Setup guide ↗</a
+      >
+    </footer>
+  </body>
+</html>
