@@ -132,6 +132,7 @@ sealed class Studio
                         source.IsDefaultPort && (source.Host == "www.youtube.com" || source.Host == "player.pulsesync.studio");
                     b.State = playerAutoplay ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
                 };
+                core.Settings.IsPinchZoomEnabled = false;
                 core.Settings.AreHostObjectsAllowed = false;
                 core.Settings.IsStatusBarEnabled = false;
                 core.NavigationStarting += (a, b) =>

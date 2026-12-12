@@ -85,6 +85,9 @@ public final class Main extends Activity {
             return in;
         });
         view.setBackgroundColor(Color.rgb(238, 236, 231));
+        view.getSettings().setSupportZoom(false);
+        view.getSettings().setBuiltInZoomControls(false);
+        view.getSettings().setDisplayZoomControls(false);
         view.getSettings().setJavaScriptEnabled(true);
         view.getSettings().setDomStorageEnabled(true);
         view.getSettings().setAllowFileAccess(false);
