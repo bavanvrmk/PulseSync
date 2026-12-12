@@ -334,7 +334,7 @@ class Workspace {
     if (!this.ids.length)
       empty(
         rows,
-        "Playlist is empty",
+        "Queue is empty",
         "Add a YouTube video or a public playlist to start.",
       );
     for (const [i, id] of this.ids.entries()) {
@@ -445,10 +445,10 @@ class Workspace {
           add.length +
           " video" +
           (add.length === 1 ? "" : "s") +
-          (add.length < unique.length ? " (playlist limit reached)." : ".")
+          (add.length < unique.length ? " (queue limit reached)." : ".")
         : this.ids.length === 64
-          ? "Playlist is full."
-          : "Already in the playlist.";
+          ? "Queue is full."
+          : "Already in the queue.";
     } catch (e) {
       if (generation === this.importGeneration)
         $("queueFeedback").textContent = e.message;

@@ -30,7 +30,7 @@ Discovery uses UDP port 45816 and authenticated playback messages use a host-ass
 
 ## Watch YouTube together
 
-Open **YouTube** on every participating device. Paste a video ID, video link or public playlist URL, choose **Add to playlist**, then **Play video**. Participants can play, reorder and remove entries. The next track starts through the same shared buffering check. The queue holds up to 64 distinct videos. The host’s queue is saved locally between reeves. Anyone watching can pause or seek. Mute is local to the device. Keep the video tab open while watching. Leaving the tab removes that device from the group of viewers.
+Open **YouTube** on every participating device. Paste a video ID, video link or public playlist URL, choose **Add to queue**, then **Play video**. Participants can play, reorder and remove entries. The next track starts through the same shared buffering check. The queue holds up to 64 distinct videos. The host’s queue is saved locally between reeves. Anyone watching can pause or seek. Mute is local to the device. Keep the video tab open while watching. Leaving the tab removes that device from the group of viewers.
 
 The host maintains a playback clock and a numbered playback state. Devices prepare the shared position and report readiness. When a viewer stalls, the group holds at a common position, then resumes on a shared deadline after every active viewer is ready. Late joins and seeks use the same mechanism. An unavailable video or interrupted connection can still interrupt viewing. Load another video or leave the tab on a device that cannot play it.
 

@@ -107,6 +107,13 @@ summary { cursor: pointer; padding: 10px 0; }
 #screen { width: 100%; min-height: 200px; aspect-ratio: 16/9; background: #272421; position: relative; overflow: hidden; border-radius: 10px 10px 0 0; margin-top: 16px; }
 #mount, #screen iframe { width: 100%; height: 100%; border: 0; }
 #placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #dbd5c9; font-size: 42px; pointer-events: none; }
+.youtube-policy {
+  max-width: 66ch;
+  margin-block: 1.5rem 0.5rem;
+  color: var(--quiet);
+  font: 0.8125rem/1.6 Georgia, "Noto Serif", serif;
+}
+.youtube-policy a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 #importPreview iframe { width: 100%; min-height: 200px; }
 .videoControls { padding: 10px; flex-wrap: wrap; }
 #youtube .videoControls { border-radius: 0 0 10px 10px; }
