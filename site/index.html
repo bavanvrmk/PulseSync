@@ -138,6 +138,13 @@
                 Playback resumes together when all devices are ready.
               </p>
             </div>
+            <div class="showcase" inert>
+              <h2>YouTube sync</h2>
+              <div class="screen-links">
+                <a href="screens/win-youtube.webp">Windows ↗</a>
+                <a href="screens/android-youtube.webp">Android ↗</a>
+              </div>
+            </div>
             <div class="sound-stage">
               <canvas
                 id="room-scene"
@@ -165,7 +172,7 @@
           </div>
         </div>
       </section>
-      <section id="surround-captures">
+      <section class="static-gallery" id="surround-captures">
         <div
           class="wrap captures"
           aria-label="Surround screenshots"
@@ -180,7 +187,7 @@
               <img
                 width="1333"
                 height="979"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 src="screens/win-surround.webp"
                 alt="Six speaker signal meters above the active Reeved Surround output at 48 kHz."
@@ -205,7 +212,7 @@
               <img
                 width="360"
                 height="740"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 src="screens/android-surround.webp"
                 alt="Android receiver connected to the reeve, with the front-left speaker selected on its map."
@@ -223,7 +230,7 @@
           </figure>
         </div>
       </section>
-      <section id="youtube-captures">
+      <section class="static-gallery" id="youtube-captures">
         <div
           class="wrap captures"
           aria-label="YouTube sync screenshots"
@@ -238,7 +245,7 @@
               <img
                 width="1333"
                 height="979"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 src="screens/win-youtube.webp"
                 alt="Big Buck Bunny paused in the Windows YouTube player, with group playback controls below it."
@@ -263,7 +270,7 @@
               <img
                 width="360"
                 height="740"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 src="screens/android-youtube.webp"
                 alt="Android play queue showing Big Buck Bunny and Tears of Steel with play, reorder and remove controls."
@@ -280,17 +287,16 @@
             </figcaption>
           </figure>
         </div>
-        <p class="wrap film-credit">
-          Preview clip from
-          <a
-            href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
-            >MDN (CC0)</a
-          >.
-          <a href="https://peach.blender.org/about/">Big Buck Bunny</a> artwork
-          © Blender Foundation,
-          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
-        </p>
       </section>
+      <p class="wrap film-credit">
+        Preview clip from
+        <a
+          href="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+          >MDN (CC0)</a
+        >. <a href="https://peach.blender.org/about/">Big Buck Bunny</a> artwork
+        © Blender Foundation,
+        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+      </p>
       <div class="wrap download-strip" id="downloads">
         <h2>Set up your reeve.</h2>
         <a class="download-pill" href="downloads.html"
