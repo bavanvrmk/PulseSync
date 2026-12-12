@@ -6,11 +6,19 @@
   const ctx = canvas.getContext("2d");
   const layer = document.createElement("canvas").getContext("2d");
   const sticky = document.querySelector(".sound-sticky");
+  const stageBox = canvas.parentElement;
+  const showcase = room.querySelector(".showcase");
+  const title = showcase.querySelector("h2");
+  const links = showcase.querySelectorAll("a");
+  const captures = ["youtube", "surround"].map((mode) => [
+    ...document.querySelectorAll("#" + mode + "-captures img"),
+  ]);
   const intro = room.querySelector(".intro");
   const laptopApp = room.querySelector(".product-laptop .product-screen");
   const phoneApp = room.querySelector(".product-phone .product-screen");
-  for (const image of [laptopApp, phoneApp])
+  for (const image of [laptopApp, phoneApp, ...captures.flat()])
     image.addEventListener("load", schedule);
+  room.closest("main").classList.add("animated-story");
   let pointerX = 0,
     pointerY = 0,
     hoverX = 0,
@@ -117,7 +125,7 @@
     const box = room.getBoundingClientRect();
     const distance = box.height - sticky.offsetHeight;
     const progress =
-      reduced.matches || distance < 1 ? 0.33 : clamp(-box.top / distance);
+      reduced.matches || distance < 1 ? 0.33 : 1.5 * clamp(-box.top / distance);
     if (Math.abs(window.scrollY - selectionScroll) > 48) selectedAt = -Infinity;
     const manual = Number.isFinite(selectedAt);
     hitAreas.length = 0;
@@ -143,6 +151,32 @@
     const turn = ease((playhead - 0.36) / 0.28);
     const fade = 1 - ease(turn / 0.42);
     const progressFilm = clamp((playhead - 0.64) / 0.36);
+    // The first four viewport lengths keep their original chapter timing.
+    // Two more open the composition and dissolve between real app captures.
+    const open = ease((playhead - 1) / 0.18);
+    const revealApp = ease((playhead - 1.075) / 0.08);
+    const changeApp = ease((playhead - 1.29) / 0.085);
+    const gallery = changeApp >= 0.5 ? 1 : 0;
+    const wide = playhead > 0.98;
+    const alpha = ease((playhead - 1.125) / 0.055);
+    sticky.style.setProperty("--showcase", alpha.toFixed(3));
+    sticky.style.setProperty(
+      "--title-opacity",
+      Math.abs(1 - 2 * changeApp).toFixed(3),
+    );
+    if (showcase.inert !== alpha < 0.8) showcase.inert = alpha < 0.8;
+    if (showcase.dataset.gallery !== String(gallery)) {
+      showcase.dataset.gallery = String(gallery);
+      title.textContent = gallery ? "Surround mode" : "YouTube sync";
+      links.forEach((link, i) => {
+        const image = captures[gallery][i];
+        link.href = image.src;
+        link.setAttribute(
+          "aria-label",
+          image.parentElement.getAttribute("aria-label"),
+        );
+      });
+    }
     const movieAlpha = ease((turn - 0.72) / 0.28);
     const light =
       1 - ease((playhead - 0.045) / 0.105) + ease((turn - 0.22) / 0.62);
@@ -159,21 +193,34 @@
     sticky.style.setProperty("--outgoing", (fade * roomAlpha).toFixed(3));
     sticky.style.setProperty(
       "--incoming",
-      ease((turn - 0.57) / 0.43).toFixed(3),
+      (ease((turn - 0.57) / 0.43) * (1 - ease((playhead - 1) / 0.075))).toFixed(
+        3,
+      ),
     );
     movieMode = turn > 0.01;
-    const chapter = movieMode ? "movie" : playhead < 0.2 ? "intro" : "room";
+    const chapter =
+      revealApp > 0.5
+        ? gallery
+          ? "surround-captures"
+          : "youtube-captures"
+        : movieMode
+          ? "movie"
+          : playhead < 0.2
+            ? "intro"
+            : "room";
     if (canvas.dataset.chapter !== chapter) {
       canvas.dataset.chapter = chapter;
       canvas.tabIndex = chapter === "room" ? 0 : -1;
       canvas.style.cursor = "default";
       canvas.setAttribute(
         "aria-label",
-        movieMode
-          ? "Laptop and phone showing the same video frame."
-          : chapter === "intro"
-            ? "Reeved on a Windows laptop and an Android phone."
-            : "Windows host routing audio. " + selected.name + " selected.",
+        revealApp > 0.5
+          ? captures[gallery].map((img) => img.alt).join(" ")
+          : movieMode
+            ? "Laptop and phone showing the same video frame."
+            : chapter === "intro"
+              ? "Reeved on a Windows laptop and an Android phone."
+              : "Windows host routing audio. " + selected.name + " selected.",
       );
       if (chapter !== "room") canvas.removeAttribute("aria-description");
       else
@@ -182,13 +229,30 @@
           "Use the arrow keys to highlight a device.",
         );
     }
-    if (turn < 0.6) stopMovie();
+    if (turn < 0.6 || revealApp === 1) stopMovie();
     else playing = true;
     const film = playing ? preview.update(progressFilm, delta) : null;
     const stage = Math.min(2, Math.floor(surround * 3));
     steps.forEach((step, i) => step.classList.toggle("active", stage === i));
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
+    // Change the drawing bounds before moving the camera. The projection
+    // starts at exactly the previous screen coordinates in the larger canvas.
+    const baseWidth = stageBox.clientWidth,
+      baseHeight = stageBox.clientHeight;
+    const width = wide ? sticky.clientWidth : baseWidth;
+    const height = wide ? sticky.clientHeight : baseHeight;
+    const left = wide ? stageBox.offsetLeft : 0,
+      top = wide ? stageBox.offsetTop : 0;
+    canvas.classList.toggle("wide", wide);
+    if (wide) {
+      canvas.style.left = -left + "px";
+      canvas.style.top = -top + "px";
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+    } else if (canvas.style.width) {
+      for (const prop of ["left", "top", "width", "height"])
+        canvas.style.removeProperty(prop);
+    }
+    const stack = wide && width < height * 0.79;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     if (
       canvas.width !== Math.round(width * dpr) ||
@@ -203,19 +267,34 @@
         mix(-0.075, 0.09, spread) +
           0.075 * Math.sin(surround * Math.PI * 2) +
           hero * hoverX * 0.15,
-        mix(0.12, -0.08, ease(progressFilm)),
+        mix(0.12, -0.08, ease(progressFilm)) * (1 - open),
         turn,
       ),
-      tilt = mix(mix(0.265 + hoverY * hero * 0.08, 0.65, spread), 0.27, turn);
-    const unit = mix(
+      tilt = mix(
+        mix(0.265 + hoverY * hero * 0.08, 0.65, spread),
+        mix(0.27, 0.19, open),
+        turn,
+      );
+    const initialUnit = mix(
       mix(
         Math.min(width / 2.98, height / 2.04),
         Math.min(width / 7.9, height / 6.1),
         spread,
       ),
-      Math.min(width / 3.08, height / 2.12),
+      Math.min(baseWidth / 3.08, baseHeight / 2.12),
       ease((turn - 0.18) / 0.82),
     );
+    const finalUnit = stack
+      ? Math.min(width / 2.32, height / 5.03)
+      : Math.min(width / 3.48, height / 2.68, Math.max(1, height - 128) / 1.92);
+    const unit = mix(initialUnit, finalUnit, open);
+    const originX = mix(left + baseWidth * 0.49, width / 2, open);
+    const originY = mix(
+      top + baseHeight * mix(mix(0.72, 0.59, spread), 0.73, turn),
+      height * 0.5 + (stack ? -0.21 : 0.72) * unit,
+      open,
+    );
+    let phoneOffset = 0;
     const camera = 13;
     const project = ([x, y, z]) => {
       const side = x * Math.cos(yaw) - z * Math.sin(yaw),
@@ -224,8 +303,9 @@
         (unit * camera) /
         (camera - depth * Math.cos(tilt) - y * Math.sin(tilt));
       return [
-        width * 0.49 + side * k,
-        height * mix(mix(0.72, 0.59, spread), 0.73, turn) +
+        originX + side * k,
+        originY +
+          phoneOffset +
           (depth * Math.sin(tilt) - y * Math.cos(tilt)) * k,
       ];
     };
@@ -280,7 +360,7 @@
     ctx.globalAlpha = 1;
     const devices = [
       {
-        x: -0.16 * turn - 0.145 * (1 - spread),
+        x: mix(-0.16 * turn - 0.145 * (1 - spread), stack ? 0 : -0.51, open),
         z: 0,
         type: "host",
         reveal: 1,
@@ -297,14 +377,14 @@
       if (!paired && !fade) continue;
       const x = mix(
           paired ? mix(0.86, p.x, spread) : p.x * mix(0.7, 1, reveal),
-          0.65,
+          mix(0.65, stack ? 0 : 1.055, open),
           paired ? ease((turn - 0.16) / 0.84) : 0,
         ),
         z = mix(
           paired
             ? mix(0.86, p.z, ease((spread - 0.26) / 0.7))
             : p.z * mix(0.78, 1, reveal),
-          1.02,
+          mix(1.02, 0.12, open),
           paired ? ease(turn / 0.82) : 0,
         );
       const type = { C: "tv", LFE: "desktop", SR: "laptop" }[p.code] || "phone";
@@ -349,7 +429,12 @@
         phone = type === "phone";
       const paired = p?.code === "FR";
       const active = p === selected && !movieMode;
-      const roll = paired ? (Math.PI / 2) * ease((turn - 0.16) / 0.78) : 0;
+      phoneOffset = stack && paired ? unit * 1.92 * open : 0;
+      const roll = paired
+        ? (Math.PI / 2) *
+          ease((turn - 0.16) / 0.78) *
+          (1 - ease((playhead - 1.015) / 0.14))
+        : 0;
       const width3D = {
         host: 2.06,
         laptop: 1.21,
@@ -358,12 +443,12 @@
         phone: 0.55,
       }[type];
       const w = width3D / 2,
-        h = phone ? 1.1 : width3D * (laptop ? 0.63 : 0.585);
+        h = phone ? 1.1 : width3D * (laptop ? mix(0.63, 0.762, open) : 0.585);
       const stand = type === "desktop" ? 0.26 : type === "tv" ? 0.13 : 0.045;
-      const angle = host
-        ? -0.1 + 0.14 * spread
-        : -x * 0.115 + (1 - reveal) * 1.23;
-      const scale = host ? 1 : 0.68 + 0.32 * reveal;
+      const angle =
+        (1 - open) *
+        (host ? -0.1 + 0.14 * spread : -x * 0.115 + (1 - reveal) * 1.23);
+      const scale = host ? 1 : 0.68 + 0.32 * reveal + (paired ? 0.4 * open : 0);
       const lift = host ? 0 : (1 - reveal) * 0.75 - 0.27 * (1 - Math.cos(roll));
       const local = (u, v, d) => [
         x + scale * (u * Math.cos(angle) + d * Math.sin(angle)),
@@ -581,7 +666,7 @@
       }
 
       // The display rotates about its hinge. Draw the glass, trim and side walls in perspective.
-      const lean = laptop ? 0.18 + 0.09 * spread : 0.07;
+      const lean = laptop ? 0.18 + 0.09 * spread - 0.08 * open : 0.07;
       const panel = (u, v, d = 0) => {
         const a = u * Math.cos(roll) + (v - h / 2) * Math.sin(roll);
         const b = h / 2 + (v - h / 2) * Math.cos(roll) - u * Math.sin(roll);
@@ -702,10 +787,8 @@
           ctx.fill();
         }
       }
-      const app = paired ? phoneApp : laptopApp;
-      const showApp = appAlpha > 0 && app.naturalWidth > 0;
-      if ((paired || host) && (movieAlpha > 0 || showApp)) {
-        const texture = showApp ? app : film?.texture;
+      function drawScreen(texture, showApp, opacity) {
+        if (!opacity || (showApp && !texture.naturalWidth)) return;
         const point = (s, t) =>
           paired && showApp
             ? panel((s - 0.5) * (width3D - 0.044), h - 0.022 - t * (h - 0.044))
@@ -719,7 +802,7 @@
                   h - 0.04 * w - t * (h - 0.088 * w),
                 );
         ctx.save();
-        ctx.globalAlpha = showApp ? appAlpha : movieAlpha;
+        ctx.globalAlpha = opacity;
         path(
           paired
             ? outline(0.022, 0)
@@ -772,8 +855,37 @@
             );
             surface.restore();
           }
-          if (surface === layer)
+          if (surface === layer) {
+            if (showApp && wide) {
+              // Wipe within the projected glass, including during phone rotation.
+              // Keep only a narrow moving band where the two images overlap.
+              const edges = [
+                point(0, 0),
+                point(1, 0),
+                point(1, 1),
+                point(0, 1),
+              ].map((corner) => project(corner)[1]);
+              const low = Math.min(...edges),
+                high = Math.max(...edges);
+              const feather = (high - low) * 0.055;
+              const edge = mix(high + feather, low - feather, opacity);
+              const mask = layer.createLinearGradient(
+                0,
+                edge - feather,
+                0,
+                edge + feather,
+              );
+              mask.addColorStop(0, "transparent");
+              mask.addColorStop(1, "black");
+              layer.save();
+              layer.globalCompositeOperation = "destination-in";
+              layer.fillStyle = mask;
+              layer.fillRect(0, 0, width, height);
+              layer.restore();
+              ctx.globalAlpha = 1;
+            }
             ctx.drawImage(layer.canvas, 0, 0, width, height);
+          }
           if (!showApp)
             path(
               [point(0, 0.974), point(film.played, 0.974)],
@@ -809,8 +921,14 @@
         }
         ctx.restore();
       }
-      if (movieAlpha >= 1 || (showApp && appAlpha >= 1 && (paired || host)))
-        return;
+      if (paired || host) {
+        drawScreen(paired ? phoneApp : laptopApp, true, appAlpha);
+        if (revealApp < 1) drawScreen(film?.texture, false, movieAlpha);
+        const index = paired ? 1 : 0;
+        if (changeApp < 1) drawScreen(captures[0][index], true, revealApp);
+        drawScreen(captures[1][index], true, changeApp);
+      }
+      if (movieAlpha >= 1 || (appAlpha >= 1 && (paired || host))) return;
       const center = project(panel(0, h * 0.55));
       const right = project(panel(w, h * 0.55));
       const down = project(panel(0, 0));
@@ -894,8 +1012,8 @@
     devices.sort((a, b) => depth(a) - depth(b)).forEach(renderDevice);
     if (
       moving &&
-      (playhead > 0.0001 ||
-        target > 0 ||
+      (Math.abs(playhead - target) > 0.00005 ||
+        (playhead > 0.035 && revealApp < 1) ||
         Math.abs(hoverX - pointerX) + Math.abs(hoverY - pointerY) > 0.001)
     )
       schedule();
@@ -924,7 +1042,9 @@
     const area = hitAt(event);
     if (area) selectDevice(area.p);
   });
-  new ResizeObserver(schedule).observe(canvas);
+  const resize = new ResizeObserver(schedule);
+  resize.observe(stageBox);
+  resize.observe(sticky);
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
   reduced.addEventListener("change", schedule);
