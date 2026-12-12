@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" UpgradeCode="02F70562-E5C8-4F61-B2B5-1ED28C5BB0C9" Name="Reeved (dev)" Language="1033" Version="5.4.1" Manufacturer="Reeved">
+  <Product Id="*" UpgradeCode="02F70562-E5C8-4F61-B2B5-1ED28C5BB0C9" Name="Reeved (dev)" Language="1033" Version="5.4.2" Manufacturer="Reeved">
     <Package InstallerVersion="500" InstallScope="perMachine" Compressed="yes" Platform="x64"/>
     <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer Reeved is installed."/>
     <MediaTemplate EmbedCab="yes"/>

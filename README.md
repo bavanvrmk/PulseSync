@@ -17,9 +17,9 @@ For a directly installed Android APK, choose **Install update**, approve the sys
 
 ## Windows surround output
 
-On dev, the Windows MSI includes the virtual output and speaker-picker listener. Selecting **Reeved Surround** starts routing to the hosted reeve. The portable EXE supports manual endpoint routing. Windows and Android receivers play their assigned channels. For a local movie with a delayed picture, use the optional VLC file player. [Surround setup and calibration](docs/surround.md)
+The Windows MSI includes the virtual output and speaker-picker listener. Selecting **Reeved Surround** starts routing to the hosted reeve. The portable EXE supports manual endpoint routing. Windows and Android receivers play their assigned channels. For a local movie with a delayed picture, use the optional VLC file player. [Surround setup and calibration](docs/surround.md)
 
-On the development branch, the Windows host can locate speaker markers in a calibrated room photo and share estimated distances and channel assignments. [Try experimental speaker placement](docs/placement.md)
+The Windows host can locate speaker markers in a calibrated room photo and share estimated distances and channel assignments. [Try experimental speaker placement](docs/placement.md)
 
 ## Signal displays
 

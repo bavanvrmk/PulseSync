@@ -100,6 +100,7 @@ class SurroundOutput {
     return Math.max(this.counts[channel] || 0, this.occupants.filter(d => d.channel === channel).length);
   }
   drawMap() {
+    if (tab !== "surround" || document.hidden) return;
     const mine = this.channel >= 0 ? this.channel : this.selectedChannel;
     for (const button of this.positions) {
       const channel = Number(button.dataset.channel), count = this.count(channel);
@@ -208,7 +209,6 @@ class SurroundOutput {
           ? "Select Reeved Surround in the Windows speaker picker to host a reeve and route audio automatically."
           : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
-    this.drawMap();
     $("spConnect").disabled = !host && state.role !== "guest";
     $("spConnect").textContent =
       next >= 0 ? "Disconnect speaker" : "Connect speaker";

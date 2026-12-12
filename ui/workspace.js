@@ -35,7 +35,7 @@ class Workspace {
     this.ids = [];
     this.titles = new Map();
     this.importGeneration = 0;
-    this.lookedUp = new Set();
+    this.titleRetryAfter = new Map();
     this.lookupActive = false;
     $("startupPage").replaceChildren(
       ...pages.map(
@@ -134,7 +134,7 @@ class Workspace {
   }
   update() {
     $("aboutPlatform").textContent = state.platform;
-    if (tab === "youtube") this.lookupTitles();
+    if (visiblePlayer()) this.lookupTitles();
     const cfg = this.deviceConfig(),
       active = state.surround?.status === "Connected" ? state.surround.channel : -1,
       msg = ["device", cfg.id, cfg.channel, cfg.trim, cfg.platform, active].join(" ");
@@ -152,6 +152,7 @@ class Workspace {
     this.drawSpeakers();
   }
   drawSpeakers() {
+    if (tab !== "surround" || document.hidden) return;
     surround.occupants = [...this.speakerRoster.values()].filter(d => d.id !== this.id);
     if (state.surround?.status === "Connected")
       surround.occupants.push({...this.deviceConfig(), channel:state.surround.channel});
@@ -433,9 +434,9 @@ class Workspace {
     this.lookupActive = true;
     try {
       for (const id of this.ids) {
-        if (tab !== "youtube") break;
-        if (this.lookedUp.has(id)) continue;
-        this.lookedUp.add(id);
+        if (!visiblePlayer()) break;
+        if (this.titles.has(id) || Date.now() < (this.titleRetryAfter.get(id) || 0)) continue;
+        this.titleRetryAfter.set(id, Date.now() + 60000);
         try {
           const res = await fetch(
             "https://www.youtube.com/oembed?format=json&url=" +
@@ -446,7 +447,8 @@ class Workspace {
           const metadata = await res.json();
           if (typeof metadata.title === "string") {
             this.titles.set(id, metadata.title);
-            this.drawQueue();
+            this.titleRetryAfter.delete(id);
+            if (visiblePlayer() && this.ids.includes(id)) this.drawQueue();
           }
         } catch {
           /* Video IDs remain usable when metadata is unavailable. */

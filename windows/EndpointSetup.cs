@@ -45,7 +45,8 @@ static class EndpointSetup
                     var jack = item.Properties[new PropertyKey(new Guid("1da5d803-d492-4edd-8c23-e0c0ffee7f0e"), 8)];
                     bool primaryPin = jack != null && String.Equals(Convert.ToString(jack.Value).Trim('{', '}'),
                         "b961f7fd-8c2d-4378-9da3-5a3a89511b74", StringComparison.OrdinalIgnoreCase);
-                    if (item.ID == saved || primaryPin || (desc != null && (string)desc.Value == "CABLE Input") ||
+                    string label = desc == null ? null : desc.Value as string;
+                    if (item.ID == saved || primaryPin || label == "CABLE Input" || label == InstalledEndpoint.Name ||
                         item.FriendlyName.StartsWith("CABLE Input (", StringComparison.OrdinalIgnoreCase))
                         return item.ID;
                 }
