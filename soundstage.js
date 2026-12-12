@@ -30,6 +30,15 @@
   };
   const mix = (a, b, t) => a + (b - a) * t;
 
+  let paused = false,
+    clock = 0,
+    lastFrame = 0;
+  const motionButton = document.querySelector(".motion-toggle");
+  motionButton.addEventListener("click", () => {
+    paused = !paused;
+    motionButton.textContent = paused ? "Resume animation" : "Pause animation";
+    schedule();
+  });
   function schedule() {
     if (visible && !frame && !document.hidden)
       frame = requestAnimationFrame(draw);
@@ -62,6 +71,9 @@
   function draw(now) {
     frame = 0;
     if (!visible || !ctx) return;
+    const moving = !paused && !reduced.matches;
+    if (moving) clock += Math.min(60, now - lastFrame);
+    lastFrame = now;
     const box = room.getBoundingClientRect();
     const distance = box.height - sticky.offsetHeight;
     const progress =
@@ -155,8 +167,8 @@
           [0.87, 0.06, 0.57],
           [-0.87, 0.06, 0.57],
         ],
-        "#b1afa2",
-        "#ded9c5",
+        "#a5abae",
+        "#d6dce0",
       );
       path(
         [
@@ -167,17 +179,20 @@
         ],
         "#68695d",
       );
-      for (let i = 0; i < 4; i++)
-        path(
-          [
-            [-0.62, 0.07, -0.25 + i * 0.083],
-            [0.62, 0.07, -0.25 + i * 0.083],
-          ],
-          null,
-          "#53584f",
-          Math.max(1, unit * 0.034),
-          false,
-        );
+      for (let row = 0; row < 4; row++)
+        for (let col = 0; col < 13; col++) {
+          const x = -0.68 + col * 0.105,
+            z = -0.27 + row * 0.092;
+          path(
+            [
+              [x, 0.07, z],
+              [x + 0.087, 0.07, z],
+              [x + 0.087, 0.07, z + 0.067],
+              [x, 0.07, z + 0.067],
+            ],
+            "#333b3c",
+          );
+        }
       path(
         [
           [-0.2, 0.07, 0.17],
@@ -202,41 +217,21 @@
       );
       path(
         [
-          screen(-0.74, 0.13),
-          screen(0.74, 0.13),
-          screen(0.74, 1.06),
-          screen(-0.74, 1.06),
+          screen(-0.792, 0.095),
+          screen(0.792, 0.095),
+          screen(0.792, 1.11),
+          screen(-0.792, 1.11),
         ],
         "#171b18",
       );
-      if (spread < 0.42) {
-        textAt("SOUND OUTPUT", screen(0, 0.87), pale, Math.max(7, unit * 0.08));
-        textAt(
-          "Speakers",
-          screen(0, 0.66),
-          "#c1c4b5",
-          Math.max(8, unit * 0.098),
-        );
-        path(
-          [
-            screen(-0.68, 0.52),
-            screen(0.68, 0.52),
-            screen(0.68, 0.23),
-            screen(-0.68, 0.23),
-          ],
-          progress > 0.025 ? "#f08a55" : "#454a3e",
-        );
-        textAt(
-          "Reeved Surround",
-          screen(0, 0.32),
-          progress > 0.025 ? "#1b211c" : pale,
-          Math.max(8, unit * 0.107),
-        );
-        return;
-      }
       for (let i = 0; i < 19; i++) {
         const h =
-          0.06 + 0.24 * Math.abs(Math.sin(i * 0.84) * Math.cos(i * 0.23));
+          0.06 +
+          0.24 *
+            Math.abs(
+              Math.sin(i * 0.84 + clock * 0.0034) *
+                Math.cos(i * 0.23 - clock * 0.0021),
+            );
         const x = -0.55 + i * 0.061;
         path(
           [screen(x, 0.7 - h * 0.5), screen(x, 0.7 + h * 0.5)],
@@ -253,183 +248,144 @@
         Math.max(7, unit * 0.102),
       );
     }
-    function speaker(p) {
-      const active = p === selected;
-      const sub = p.code === "LFE",
-        wide = p.code === "C";
-      const w = sub ? 0.39 : wide ? 0.57 : 0.32,
-        h = (sub ? 0.63 : wide ? 0.44 : 0.94) * spread,
-        d = sub ? 0.36 : 0.25;
-      const angle = p.x < 0 ? 0.18 : -0.18;
+    function receiver(p) {
+      const type =
+        p.code === "C"
+          ? "tv"
+          : p.code === "LFE"
+            ? "desktop"
+            : p.code === "SR"
+              ? "laptop"
+              : "phone";
+      const mobile = type === "phone";
+      const w = mobile ? 0.24 : type === "tv" ? 0.92 : 0.62;
+      const h = mobile ? 0.96 : type === "tv" ? 1.0 : 0.8;
+      const foot = type === "desktop" ? 0.28 : type === "tv" ? 0.15 : 0.035;
+      const angle = p.x < 0 ? 0.27 : -0.24;
       const local = (x, y, z) => [
         p.x + x * Math.cos(angle) + z * Math.sin(angle),
-        y,
+        y * spread,
         p.z - x * Math.sin(angle) + z * Math.cos(angle),
       ];
-      if (spread > 0.85) {
-        const [cx, cy] = project(local(0, h * 0.5, 0));
-        hitAreas.push({
-          p,
-          cx,
-          cy,
-          rx: Math.max(16, unit * w * 1.32),
-          ry: Math.max(17, unit * (h * 0.5 + d * 0.5)),
-        });
-      }
-      const rim = project(local(-w, h, d)),
-        base = project(local(w, 0, d));
-      const finish = ctx.createLinearGradient(...rim, ...base);
-      finish.addColorStop(0, active ? "#ffae80" : "#979a8b");
-      finish.addColorStop(0.44, active ? "#da7345" : "#686f61");
-      finish.addColorStop(1, active ? "#9f492e" : "#484e43");
-      const face = (coords, fill, stroke) =>
+      function surface(points, fill, edge) {
         path(
-          coords.map((q) => local(...q)),
+          points.map((q) => local(...q)),
           fill,
-          stroke,
+          edge,
         );
+      }
+      function panel(x1, y1, x2, y2, z, fill, edge) {
+        surface(
+          [
+            [x1, y1, z],
+            [x2, y1, z],
+            [x2, y2, z],
+            [x1, y2, z],
+          ],
+          fill,
+          edge,
+        );
+      }
+      const active = p === selected;
       ellipse(
         p.x,
         0,
         p.z,
-        w * 1.55,
-        d * 1.8,
-        "rgba(0,0,0,.30)",
+        w * 1.15,
+        0.32,
+        "rgba(0,0,0,.28)",
         active ? orange : null,
       );
-      face(
-        [
-          [-w, 0, -d],
-          [-w, h, -d],
-          [-w, h, d],
-          [-w, 0, d],
-        ],
-        "#44473f",
-        "#161a15",
-      );
-      face(
-        [
-          [w, 0, -d],
-          [w, h, -d],
-          [w, h, d],
-          [w, 0, d],
-        ],
-        "#33382f",
-        "#171a16",
-      );
-      face(
-        [
-          [-w, h, -d],
-          [w, h, -d],
-          [w, h, d],
-          [-w, h, d],
-        ],
-        active ? "#ffa37a" : "#b3b2a4",
-        "#4c5045",
-      );
-      face(
-        [
-          [-w, 0, d],
-          [w, 0, d],
-          [w, h, d],
-          [-w, h, d],
-        ],
-        finish,
-        "#30342b",
-      );
-      for (const x of [-w * 0.84, w * 0.84]) {
-        for (const y of [h * 0.06, h * 0.94]) {
-          const [sx, sy] = project(local(x, y, d + 0.006));
-          ctx.fillStyle = "#30332d";
-          ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(0.6, unit * 0.012), 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      function cone(x, y, r) {
-        const [cx, cy] = project(local(x, y, d));
-        const radius = Math.max(1, unit * r);
-        const rubber = ctx.createRadialGradient(
-          cx - radius * 0.1,
-          cy - radius * 0.25,
-          0,
-          cx,
-          cy,
-          radius,
+      if (type === "desktop" || type === "tv") {
+        panel(-0.05, 0, 0.05, foot, 0, "#909997");
+        surface(
+          [
+            [-w * 0.48, 0, -0.12],
+            [w * 0.48, 0, -0.12],
+            [w * 0.55, 0, 0.18],
+            [-w * 0.55, 0, 0.18],
+          ],
+          "#969d97",
         );
-        rubber.addColorStop(0, "#777a6a");
-        rubber.addColorStop(0.37, "#22261f");
-        rubber.addColorStop(0.73, "#575a4c");
-        rubber.addColorStop(1, "#1a1d17");
-        for (const [ratio, fill] of [
-          [1, "#20231e"],
-          [0.87, "#474b40"],
-          [0.72, rubber],
-          [0.32, "#0f120e"],
-          [0.22, "#6e7264"],
-        ]) {
-          face(
-            Array.from({ length: 32 }, (_, i) => [
-              x + Math.cos((i * Math.PI) / 16) * r * ratio,
-              y + Math.sin((i * Math.PI) / 16) * r * ratio * spread,
-              d + 0.004,
-            ]),
-            fill,
-          );
-        }
       }
-      if (wide) {
-        cone(-0.24, h * 0.49, 0.15);
-        cone(0.24, h * 0.49, 0.15);
-      } else {
-        cone(0, h * (sub ? 0.5 : 0.38), w * 0.79);
-        if (!sub) cone(0, h * 0.78, w * 0.34);
+      if (type === "laptop")
+        surface(
+          [
+            [-w, 0.04, 0],
+            [w, 0.04, 0],
+            [w + 0.05, 0.015, 0.58],
+            [-w - 0.05, 0.015, 0.58],
+          ],
+          "#a5afab",
+          "#cbd3ca",
+        );
+      const bottom = foot,
+        top = h + foot;
+      const bevel = mobile ? 0.065 : 0.025;
+      const frame = [
+        [-w + bevel, bottom, 0],
+        [w - bevel, bottom, 0],
+        [w, bottom + bevel, 0],
+        [w, top - bevel, 0],
+        [w - bevel, top, 0],
+        [-w + bevel, top, 0],
+        [-w, top - bevel, 0],
+        [-w, bottom + bevel, 0],
+      ];
+      const [gx, gy] = project(local(-w, top, 0)),
+        [ex, ey] = project(local(w, bottom, 0));
+      const glass = ctx.createLinearGradient(gx, gy, ex + 1, ey + 1);
+      glass.addColorStop(0, "#101c22");
+      glass.addColorStop(0.47, active ? "#944524" : "#344c58");
+      glass.addColorStop(0.6, active ? "#eb955d" : "#749792");
+      glass.addColorStop(1, "#19272a");
+      surface(frame, glass, active ? orange : "#a7b3ac");
+      if (mobile) {
+        panel(-0.07, top - 0.07, 0.07, top - 0.047, 0.008, "#152020");
+        panel(-0.08, bottom + 0.035, 0.08, bottom + 0.044, 0.008, "#cbd4c8");
+      } else if (type === "desktop") {
+        panel(w + 0.08, 0.02, w + 0.33, 0.57, 0, "#596462", "#a2aaa2");
+        panel(w + 0.12, 0.4, w + 0.28, 0.42, 0.01, "#1e2828");
       }
       textAt(
         p.code,
-        local(0, -0.14, d + 0.14),
-        active ? "#ffad80" : "#c7c6b6",
-        Math.max(10, Math.min(15, width * 0.026)),
+        local(0, -0.15, 0.2),
+        active ? orange : pale,
+        Math.max(10, Math.min(14, width * 0.023)),
       );
+      const [cx, cy] = project(local(0, foot + h * 0.5, 0));
+      hitAreas.push({
+        p,
+        cx,
+        cy,
+        rx: Math.max(14, unit * w),
+        ry: Math.max(14, unit * h * 0.55),
+      });
     }
-    let pulse = manual
-      ? clamp((now - selectedAt) / 850)
-      : clamp((progress - 0.48) / 0.48);
-    if (reduced.matches) pulse = 1;
     if (spread > 0.005) {
-      for (const p of positions) {
+      for (const [index, p] of positions.entries()) {
         const active = p === selected;
-        const end = [p.x, 0.012, p.z];
-        const amount = active ? Math.max(0.08, pulse) : spread;
+        const amount = ease((spread - 0.06 * index) / 0.7);
         path(
           [
-            [0, 0.012, 0],
-            [end[0] * amount, 0.012, end[2] * amount],
+            [0, 0.02, 0],
+            [p.x * amount, 0.02, p.z * amount],
           ],
           null,
-          active ? orange : "rgba(195,193,166,.22)",
+          active ? orange : "#aa7956",
           active ? 2 : 1,
           false,
         );
-        if (active) {
-          if (pulse > 0.72) {
-            const arrival = (pulse - 0.72) / 0.28;
-            ellipse(
-              p.x,
-              0.012,
-              p.z,
-              0.51 + arrival * 0.35,
-              0.41 + arrival * 0.32,
-              null,
-              "rgba(255,151,100,.42)",
-            );
-          }
-          const [x, y] = project([end[0] * pulse, 0.03, end[2] * pulse]);
-          ctx.beginPath();
-          ctx.arc(x, y, Math.max(3, unit * 0.048), 0, Math.PI * 2);
-          ctx.fillStyle = "#ffbc8b";
-          ctx.fill();
-        }
+        const travel = moving ? (clock * 0.00049 + index * 0.15) % 1 : 0.78;
+        const [x, y] = project([
+          p.x * amount * travel,
+          0.045,
+          p.z * amount * travel,
+        ]);
+        ctx.beginPath();
+        ctx.arc(x, y, active ? 3.6 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = active ? "#ffbb88" : "#dfab77";
+        ctx.fill();
       }
     }
     const objects = [{ x: 0, z: 0, draw: laptop }];
@@ -439,18 +395,18 @@
           ...p,
           draw: () => {
             ctx.globalAlpha = spread;
-            speaker(p);
+            receiver(p);
             ctx.globalAlpha = 1;
           },
         });
     const depth = (o) => o.x * Math.sin(yaw) + o.z * Math.cos(yaw);
     objects.sort((a, b) => depth(a) - depth(b)).forEach((o) => o.draw());
-    if (manual && pulse < 1 && !reduced.matches) schedule();
+    if (moving) schedule();
   }
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     schedule();
-  }).observe(room);
+  }).observe(canvas);
   function hitAt(event) {
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left,

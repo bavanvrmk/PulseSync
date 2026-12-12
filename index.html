@@ -22,9 +22,17 @@
     <script src="soundstage.js" defer></script>
     <noscript>
       <style>
-        .sound-story { min-height: 0 }
-        .sound-sticky { display: block; position: static; min-height: 0 }
-        .sound-stage { display: none }
+        .sound-story {
+          min-height: 0;
+        }
+        .sound-sticky {
+          display: block;
+          position: static;
+          min-height: 0;
+        }
+        .sound-stage {
+          display: none;
+        }
       </style>
     </noscript>
   </head>
@@ -36,9 +44,7 @@
       >
       <nav aria-label="Main navigation">
         <a href="#listen">Surround</a><a href="#watch">YouTube sync</a
-        ><a class="source" href="https://github.com/bavanvrmk/Reeved"
-          >GitHub ↗</a
-        >
+        ><a class="download-pill" href="downloads.html">Downloads ↓</a>
       </nav>
     </header>
     <main id="main">
@@ -54,25 +60,32 @@
             Turn the devices around you into a surround system. Or open YouTube
             together with one shared play queue.
           </p>
-          <a class="cta" href="#downloads"
+          <a class="cta" href="downloads.html"
             >Get Reeved <span aria-hidden="true">↓</span></a
           ><small>Windows x64 &nbsp;/&nbsp; Android 8+</small>
         </div>
         <div
-          class="art"
+          class="art device-hero"
           role="img"
-          aria-label="Two sculpted black loudspeakers on a vermilion stage"
+          aria-label="Reeved running on a Windows laptop and an Android phone"
         >
-          <div class="horizon"></div>
           <div class="soundrings"></div>
           <div class="scene">
-            <div class="cab left">
-              <i class="port"></i><i class="tweeter"></i><i class="woofer"></i
-              ><i class="bolts"></i>
+            <div class="hero-notebook">
+              <img
+                src="screens/win-surround.webp"
+                alt=""
+                width="1333"
+                height="979"
+              /><i></i>
             </div>
-            <div class="cab right">
-              <i class="port"></i><i class="tweeter"></i><i class="woofer"></i
-              ><i class="bolts"></i>
+            <div class="hero-handset">
+              <img
+                src="screens/android-surround.webp"
+                alt=""
+                width="360"
+                height="740"
+              />
             </div>
           </div>
         </div>
@@ -84,27 +97,13 @@
               <p class="kicker">SURROUND MODE</p>
               <h2>From one output <br />to every speaker.</h2>
               <ol class="route-steps">
-                <li>
-                  <b>Select your output.</b
-                  ><span
-                    >Choose Reeved Surround in the Windows speaker picker.</span
-                  >
-                </li>
-                <li>
-                  <b>Place the speakers.</b
-                  ><span
-                    >Join the reeve on each receiver and assign its
-                    channel.</span
-                  >
-                </li>
-                <li>
-                  <b>Follow the signal.</b
-                  ><span
-                    >Each device plays its part. Select a channel to trace its
-                    route.</span
-                  >
-                </li>
+                <li>Select Reeved Surround.</li>
+                <li>Assign each device a channel.</li>
+                <li>Tap a channel to follow it.</li>
               </ol>
+              <button class="motion-toggle" type="button">
+                Pause animation
+              </button>
             </div>
             <div class="sound-stage">
               <canvas
@@ -279,47 +278,12 @@
           <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
         </p>
       </section>
-      <section id="downloads" class="downloads">
-        <div class="wrap">
-          <p class="kicker">DOWNLOAD · V5.4.2</p>
-          <h2>Set up your reeve.</h2>
-          <div class="files">
-            <a
-              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Setup.msi"
-              ><strong>Windows installer</strong
-              ><span>Includes the surround output device</span><b>MSI ↓</b></a
-            >
-            <a
-              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved.exe"
-              ><strong>Windows portable</strong
-              ><span>Standalone app with manual routing</span><b>EXE ↓</b></a
-            >
-            <a
-              href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Android.apk"
-              ><strong>Android</strong
-              ><span>Development-signed APK for sideloading</span
-              ><b>APK ↓</b></a
-            >
-          </div>
-          <details>
-            <summary>How do I connect my devices?</summary>
-            <p>
-              Connect them to the same local network. Create a reeve on one
-              device and select it under Reeves on the others. Choose a private
-              code when you want to control who joins.
-            </p>
-          </details>
-          <details>
-            <summary>What do I need for surround sound?</summary>
-            <p>
-              Install the Windows MSI on a Windows 10 or 11 x64 host with .NET
-              Framework 4.7.2 or later and WebView2. Select Reeved Surround as
-              the output. On each receiver, open Surround, select its position,
-              and connect the speaker.
-            </p>
-          </details>
-        </div>
-      </section>
+      <div class="wrap download-strip" id="downloads">
+        <h2>Set up your reeve.</h2>
+        <a class="download-pill" href="downloads.html"
+          >Downloads &amp; setup ↗</a
+        >
+      </div>
     </main>
     <footer class="outro">
       <div class="wrap">

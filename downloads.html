@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f2e9" />
+    <meta
+      name="description"
+      content="Sync YouTube playback and turn Windows and Android devices on your local network into surround speakers with Reeved."
+    />
+    <title>Download and set up Reeved</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="display.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="site.css" />
+
+    <noscript>
+      <style>
+        .sound-story {
+          min-height: 0;
+        }
+        .sound-sticky {
+          display: block;
+          position: static;
+          min-height: 0;
+        }
+        .sound-stage {
+          display: none;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap mast">
+      <a href="./" class="brand" aria-label="Reeved home"
+        ><img src="mark.svg" alt="" width="33" height="33" />Reeved</a
+      >
+      <nav aria-label="Main navigation">
+        <a href="./#listen">Surround</a><a href="./#watch">YouTube sync</a
+        ><a class="download-pill" href="downloads.html">Downloads ↓</a>
+      </nav>
+    </header>
+    <main id="main" class="wrap download-page">
+      <p class="kicker">REEVED / V5.4.2</p>
+      <h1>Downloads.</h1>
+      <div class="files">
+        <a
+          href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Setup.msi"
+          ><strong>Windows installer</strong
+          ><span>Includes the surround output device</span><b>MSI ↓</b></a
+        >
+        <a
+          href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved.exe"
+          ><strong>Windows portable</strong
+          ><span>Standalone app with manual routing</span><b>EXE ↓</b></a
+        >
+        <a
+          href="https://github.com/bavanvrmk/Reeved/releases/download/v5.4.2/Reeved-Android.apk"
+          ><strong>Android</strong
+          ><span>Development-signed APK for sideloading</span><b>APK ↓</b></a
+        >
+      </div>
+      <section class="setup">
+        <h2>First setup.</h2>
+        <ol>
+          <li>
+            <strong>Install on each device.</strong>
+            <p>
+              Use the MSI on your Windows 10 or 11 x64 host for the surround
+              output. Windows requires WebView2 and .NET Framework 4.7.2 or
+              later. On Android 8 or later, open the APK and allow installation
+              when prompted.
+            </p>
+          </li>
+          <li>
+            <strong>Join the same reeve.</strong>
+            <p>
+              Connect to the same local network. Create a reeve on the host,
+              then open Reeves on the other devices and join it. Enter the code
+              for a private reeve.
+            </p>
+          </li>
+          <li>
+            <strong>Choose what to play.</strong>
+            <p>
+              For surround, select Reeved Surround in Windows sound output. On
+              each receiver, open Surround, choose a position and connect. A TV
+              or monitor can play through a connected Windows or Android device.
+            </p>
+            <p>
+              For YouTube, open the YouTube tab on each viewer and add a video
+              to the shared queue.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <a href="./">← Back to Reeved</a>
+    </main>
+  </body>
+</html>
