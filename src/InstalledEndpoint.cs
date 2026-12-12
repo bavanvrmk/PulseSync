@@ -17,8 +17,14 @@ static class InstalledEndpoint
         using (var state = Registry.LocalMachine.OpenSubKey(Key))
         {
             if (state == null) return null;
-            return state.GetValue("Endpoint") as string ??
-                   Registry.GetValue(@"HKEY_CURRENT_USER\" + Key, "Endpoint", null) as string;
+            string machineId = state.GetValue("Endpoint") as string;
+            using (var user = Registry.CurrentUser.OpenSubKey(Key))
+            {
+                if (user != null && String.Equals(user.GetValue("MachineEndpoint") as string ?? "", machineId ?? "",
+                                                  StringComparison.OrdinalIgnoreCase))
+                    return user.GetValue("Endpoint") as string ?? machineId;
+            }
+            return machineId;
         }
     }
     public static bool Selected(string id)

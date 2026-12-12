@@ -92,6 +92,7 @@ static class EndpointSetup
                 if (state.GetValue("OriginalName") == null) state.SetValue("OriginalName", previous);
                 state.SetValue("Endpoint", id);
                 if (previous != InstalledEndpoint.Name) Rename(id, InstalledEndpoint.Name);
+                state.DeleteValue("Pending", false);
                 if (Friendly(id) != InstalledEndpoint.Name) throw new IOException("Windows did not retain the surround endpoint name.");
                 return;
             }
@@ -99,6 +100,24 @@ static class EndpointSetup
             // completes the same pin-specific naming operation in the interactive session.
             state.SetValue("Pending", 1);
         }
+    }
+    static string OriginalName(RegistryKey state, string id)
+    {
+        string original = state.GetValue("OriginalName") as string;
+        if (original != null && state.GetValue("Endpoint") as string == id) return original;
+        // A reboot can defer endpoint creation until an interactive user signs in.
+        // The elevated uninstaller may run under a different account from that watcher.
+        foreach (string sid in Registry.Users.GetSubKeyNames())
+        {
+            if (!sid.StartsWith("S-1-5-21-", StringComparison.Ordinal) || sid.EndsWith("_Classes")) continue;
+            using (var saved = Registry.Users.OpenSubKey(sid + @"\" + InstalledEndpoint.Key))
+                if (saved != null && saved.GetValue("Endpoint") as string == id)
+                {
+                    string label = saved.GetValue("OriginalName") as string;
+                    if (!String.IsNullOrWhiteSpace(label)) return label;
+                }
+        }
+        return original;
     }
     static void Remove()
     {
@@ -112,7 +131,7 @@ static class EndpointSetup
             else
             {
                 string id = CableId(state.GetValue("Endpoint") as string);
-                string original = state.GetValue("OriginalName") as string;
+                string original = id == null ? null : OriginalName(state, id);
                 if (id != null && original != null && Friendly(id) == InstalledEndpoint.Name) Rename(id, original);
             }
         }
@@ -125,22 +144,38 @@ static class EndpointSetup
         {
             if (!first) return;
             bool selected = false;
+            string id = null;
+            var check = Stopwatch.StartNew();
             while (File.Exists(Path.Combine(Folder, "Reeved.exe")))
             {
                 try
                 {
-                    string id;
-                    using (var machine = Registry.LocalMachine.OpenSubKey(InstalledEndpoint.Key))
+                    if (id == null || check.ElapsedMilliseconds >= 5000)
                     {
-                        if (machine == null) return;
-                        id = InstalledEndpoint.RegisteredId();
-                        if (machine.GetValue("Endpoint") == null)
+                        check.Restart();
+                        using (var machine = Registry.LocalMachine.OpenSubKey(InstalledEndpoint.Key))
                         {
-                            id = CableId(id);
-                            if (id == null) { Thread.Sleep(2000); continue; }
-                            if (Friendly(id) != InstalledEndpoint.Name) Rename(id, InstalledEndpoint.Name);
-                            using (var user = Registry.CurrentUser.CreateSubKey(InstalledEndpoint.Key))
-                                user.SetValue("Endpoint", id);
+                            if (machine == null) return;
+                            string registered = InstalledEndpoint.RegisteredId();
+                            string active = CableId(registered);
+                            if (active == null) { id = null; selected = false; Thread.Sleep(2000); continue; }
+                            if (active != id) selected = false;
+                            id = active;
+                            string previous = Friendly(id);
+                            if (previous != InstalledEndpoint.Name || registered != id)
+                            {
+                                using (var user = Registry.CurrentUser.CreateSubKey(InstalledEndpoint.Key))
+                                {
+                                    if (previous != InstalledEndpoint.Name)
+                                    {
+                                        if (user.GetValue("Endpoint") as string != id || user.GetValue("OriginalName") == null)
+                                            user.SetValue("OriginalName", previous);
+                                        Rename(id, InstalledEndpoint.Name);
+                                    }
+                                    user.SetValue("MachineEndpoint", machine.GetValue("Endpoint") as string ?? "");
+                                    user.SetValue("Endpoint", id);
+                                }
+                            }
                         }
                     }
                     bool next = InstalledEndpoint.Selected(id);
@@ -152,7 +187,8 @@ static class EndpointSetup
                     }
                     selected = next;
                 }
-                catch (COMException) { selected = false; }
+                catch (COMException) { id = null; selected = false; }
+                catch (System.ComponentModel.Win32Exception) { selected = false; }
                 Thread.Sleep(1000);
             }
         }

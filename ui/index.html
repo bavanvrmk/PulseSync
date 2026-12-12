@@ -163,10 +163,10 @@
             <div class="inputrow"><button class="primary" id="captureOutput">Start routing</button>
               <button id="refreshOutputs">Refresh outputs</button></div>
             <p id="outputStatus" role="status"></p>
-            <p id="pickerHint" hidden>Select Reeved Surround in Windows Sound to route to this reeve automatically.</p>
-            <details id="manualOutputSetup"><summary>Set up a dedicated output</summary>
-              <p>Use a spare virtual playback device. If needed, install VB-CABLE and restart Windows when prompted. In Sound, rename its playback endpoint to Reeved Surround. Choose 5.1 if supported, then select that same output in Windows or in your media app.</p>
-              <button id="soundSettings">Windows Sound</button>
+            <p id="pickerHint" hidden></p>
+            <button id="soundSettings">Windows Sound</button>
+            <details id="manualOutputSetup"><summary>Portable app output options</summary>
+              <p>For automatic speaker-picker routing, install Reeved-Setup.msi. With the portable app, select an available virtual output above and choose Start routing.</p>
               <button id="installCable">Install VB-CABLE</button>
               <button id="cableSetup">Vendor website</button>
             </details>

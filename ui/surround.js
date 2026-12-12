@@ -163,7 +163,9 @@ class SurroundOutput {
       ? s.capturing ? "Choose a separate local output if this PC also plays a speaker position." : "Connect each receiver to its speaker position."
       : state.role === "guest"
         ? "Choose the speaker position at this device, then connect."
-        : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
+        : s.installedEdition
+          ? "Select Reeved Surround in the Windows speaker picker to host a reeve and route audio automatically."
+          : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
     $("spChannel").disabled = next >= 0;
     $("spConnect").disabled = !host && state.role !== "guest";
@@ -178,8 +180,11 @@ class SurroundOutput {
         : "";
     $("hostSinkRow").hidden = !(host && s.capturing);
     if (!host) { this.capturing = false; return; }
-    $("pickerHint").hidden = !s.installedEndpoint;
-    $("manualOutputSetup").hidden = !!s.installedEndpoint;
+    $("pickerHint").hidden = !s.installedEdition;
+    $("pickerHint").textContent = s.installedEndpoint
+      ? "Select Reeved Surround in the Windows speaker picker to route audio to this reeve."
+      : "Windows is preparing Reeved Surround. If setup requested a restart, restart Windows to finish.";
+    $("manualOutputSetup").hidden = !!s.installedEdition;
     const outputs = s.outputs || [];
     const picker = $("windowsEndpoint");
     const key = JSON.stringify([outputs, s.endpoint]);

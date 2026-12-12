@@ -6,12 +6,12 @@ Select **Reeved Surround** in the Windows speaker picker. Reeved opens if needed
 
 Setup reuses the primary VB-CABLE playback endpoint when already installed. Uninstall restores its original label, or removes the driver if Reeved installed it. VB-CABLE is donationware from VB-Audio. [Support VB-Audio and review licensing](https://vb-audio.com/Services/licensing.htm)
 
-Build the installer with `./windows/build.ps1`.
+Build the installer with `./windows/build.ps1`. With a primary VB-CABLE output present, run `./tests/speaker-picker.ps1` to exercise selection, reselection, capture recovery and manual stop. This test supplies picker transitions to the app and opens the real endpoint without changing the Windows default output.
 
 ### Portable executable and manual routing
 
 1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows reeve and open **Surround → Set up a dedicated output → Install VB-CABLE**. Reeved downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)
-2. Open **Windows Sound** from the setup panel. On the Playback tab, open the virtual playback device’s Properties and change its name to **Reeved Surround**. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels Reeved receives.
+2. Open **Windows Sound** from the setup panel. On the Playback tab, identify the virtual playback device by its existing name. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels Reeved receives.
 3. In **Surround → Windows sound output**, refresh outputs, select the same endpoint and choose **Start routing**. Select it as the Windows output or assign individual apps to it in the Windows volume mixer. Keep the host running. Reeved remembers its endpoint ID the next time you host. **Stop routing** clears that preference.
 4. Join from Windows or Android, choose each speaker position and connect. To play one position on the Windows host too, select a separate physical **Local speaker output** before connecting. Avoid mixer patches that route that physical output back into the virtual input. **Test speaker positions** temporarily interrupts the source and then resumes routing.
 5. Play audio in your app. A stereo endpoint uses the existing matrix mix. A 5.1 endpoint carries discrete channels. For 7.1, each side channel and its corresponding rear channel are averaged. Windows mixes applications to the selected endpoint layout before Reeved receives the samples.

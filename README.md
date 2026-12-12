@@ -6,7 +6,7 @@ Build Reeved from this branch using the instructions below. [Previous PulseSync 
 
 ## Install
 
-- **Windows** — open `Reeved.exe` on a Windows 10 or 11 x64 PC with .NET Framework 4.7.2 or newer and the Microsoft Edge WebView2 Runtime.
+- **Windows** — run `Reeved-Setup.msi` to install the app and its **Reeved Surround** speaker-picker output. The standalone `Reeved.exe` supports manual routing. Use Windows 10 or 11 x64 with .NET Framework 4.7.2 or newer and the Microsoft Edge WebView2 Runtime.
 - **Android** — transfer `Reeved-Android.apk` to the phone and open it to install. This is a sideloadable development-signed build for Android 8.0 and newer. Use an up-to-date Android System WebView. Tap **Allow media access** and enable Reeved in notification access settings to control other players. Reeves and YouTube also work without that permission.
 
 ## Update Reeved

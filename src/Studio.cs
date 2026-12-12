@@ -31,18 +31,24 @@ sealed class Studio
     SpeakerHub speakerHub;
     VlcSurround cinema;
     SystemSurround systemOutput;
-    string installedOutput = InstalledEndpoint.RegisteredId();
+    readonly bool installedEdition = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ReevedEndpoint.exe"));
+    string installedOutput;
     bool pickerSelected, automaticRoute, defaultPrivate;
+    long retryPickerAfter;
     void CheckPicker()
     {
-        if (!ready) return;
-        if (installedOutput == null) installedOutput = InstalledEndpoint.RegisteredId();
-        if (installedOutput == null) return;
-        ApplyPickerSelection(InstalledEndpoint.Selected(installedOutput));
+        if (!ready || !installedEdition) return;
+        string registered = InstalledEndpoint.RegisteredId();
+        if (!String.Equals(registered, installedOutput, StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyPickerSelection(false);
+            installedOutput = registered;
+        }
+        if (installedOutput != null) ApplyPickerSelection(InstalledEndpoint.Selected(installedOutput));
     }
     void ApplyPickerSelection(bool selected)
     {
-        if (pickerSelected == selected) return;
+        bool changed = pickerSelected != selected;
         pickerSelected = selected;
         if (!selected)
         {
@@ -50,11 +56,16 @@ sealed class Studio
             automaticRoute = false;
             return;
         }
-        if (role == "local") Host(defaultPrivate, false);
-        if (role != "host") return;
+        if (changed)
+        {
+            if (role == "local") Host(defaultPrivate, false);
+            automaticRoute = role == "host";
+            retryPickerAfter = 0;
+        }
+        if (!automaticRoute || role != "host" || systemOutput != null && !changed || Room.Now < retryPickerAfter) return;
+        retryPickerAfter = Room.Now + 4000;
         endpoints = RenderEndpoint.List();
         StartOutput(installedOutput, false);
-        automaticRoute = systemOutput != null;
     }
     bool settingUpCable;
     async void InstallCable()
@@ -205,7 +216,7 @@ sealed class Studio
                    surround = new { channel = speakerChannel, status = speakerStatus,
                                     late = hostSpeaker == null ? (long?)null : hostSpeaker.Late,
                                     rendered = hostSpeaker == null ? (long?)null : hostSpeaker.Frames,
-                                    installedEndpoint = installedOutput, outputs = endpoints, endpoint = endpointId, capturing = systemOutput != null,
+                                    installedEndpoint = installedOutput, installedEdition, outputs = endpoints, endpoint = endpointId, capturing = systemOutput != null,
                                     outputStatus = systemOutput == null ? endpointError : systemOutput.Description,
                                     counts = speakerHub == null ? new int[6] : speakerHub.Counts,
                                     file = cinema == null ? "" : cinema.FileName,
@@ -235,6 +246,7 @@ sealed class Studio
             joinedId = null;
         }
         ++sequence;
+        automaticRoute = false;
         CloseSurround();
         var old = room;
         room = null;
@@ -313,7 +325,6 @@ sealed class Studio
     }
     void StopOutput()
     {
-        automaticRoute = false;
         ++outputVersion;
         if (systemOutput != null) { ++toneVersion; toneLabel = ""; }
         if (systemOutput == null) return;
@@ -487,7 +498,8 @@ sealed class Studio
                 if (restore && pickerSelected && !String.IsNullOrEmpty(installedOutput))
                 {
                     StartOutput(installedOutput, false);
-                    automaticRoute = systemOutput != null;
+                    automaticRoute = true;
+                    retryPickerAfter = Room.Now + 4000;
                 }
                 else if (restore && File.Exists(OutputPreference)) StartOutput(File.ReadAllText(OutputPreference));
             }
@@ -616,10 +628,12 @@ sealed class Studio
             State();
             break;
         case "startOutput":
+            automaticRoute = false;
             StartOutput(value);
             State();
             break;
         case "stopOutput":
+            automaticRoute = false;
             StopOutput();
             File.Delete(OutputPreference);
             endpointError = "";
@@ -645,6 +659,7 @@ sealed class Studio
             };
             if (dialog.ShowDialog(win) == true)
             {
+                automaticRoute = false;
                 ++toneVersion;
                 toneLabel = "";
                 StopOutput();
