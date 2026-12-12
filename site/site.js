@@ -1,26 +1,5 @@
 "use strict";
 
-const art = document.querySelector(".art");
-const pointerMotion = matchMedia(
-  "(hover: hover) and (prefers-reduced-motion: no-preference)",
-);
-art.addEventListener("pointermove", (event) => {
-  if (!pointerMotion.matches) return;
-  const box = art.getBoundingClientRect();
-  art.style.setProperty(
-    "--tilt",
-    8 * ((event.clientX - box.left) / box.width - 0.5) + "deg",
-  );
-  art.style.setProperty(
-    "--pitch",
-    -5 * ((event.clientY - box.top) / box.height - 0.5) + "deg",
-  );
-});
-art.addEventListener("pointerleave", () => {
-  art.style.removeProperty("--tilt");
-  art.style.removeProperty("--pitch");
-});
-
 // Decode once. Both projected screens sample this same frame on each draw.
 function createFilmPreview() {
   const film = document.getElementById("shared-film");

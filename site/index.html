@@ -22,6 +22,24 @@
     <script src="soundstage.js" defer></script>
     <noscript>
       <style>
+        .sound-sticky .hero,
+        .sound-sticky .hero .art {
+          display: grid;
+        }
+        .sound-sticky .intro {
+          transform: none;
+        }
+        .sound-sticky .movie-copy,
+        .sound-sticky .sound-copy {
+          opacity: 1;
+          transform: none;
+          padding: 22px;
+          background: #20231f;
+          color: var(--paper);
+        }
+        .sound-sticky .movie-copy p {
+          color: inherit;
+        }
         .sound-story {
           min-height: 0;
         }
@@ -48,60 +66,61 @@
       </nav>
     </header>
     <main id="main">
-      <section class="wrap hero">
-        <div class="intro">
-          <p class="kicker">LOCAL NETWORK AUDIO</p>
-          <h1>
-            One room.<br /><span class="phrase"
-              ><em>Many</em> <span>speakers.</span></span
-            >
-          </h1>
-          <p class="lead">
-            Turn the devices around you into a surround system. Or open YouTube
-            together with one shared play queue.
-          </p>
-          <a class="cta" href="downloads.html"
-            >Get Reeved <span aria-hidden="true">↓</span></a
-          ><small>Windows x64 &nbsp;/&nbsp; Android 8+</small>
-        </div>
-        <div
-          class="art device-hero"
-          role="img"
-          aria-label="Reeved running on a Windows laptop and an Android phone"
-        >
-          <div class="soundrings"></div>
-          <div class="scene">
-            <div class="product-laptop">
-              <img
-                src="devices/laptop.webp"
-                alt=""
-                width="649"
-                height="452"
-              /><img
-                class="product-screen"
-                src="screens/win-surround.webp"
-                alt=""
-              />
-            </div>
-            <div class="product-phone">
-              <img
-                src="devices/phone.webp"
-                alt=""
-                width="226"
-                height="467"
-              /><img
-                class="product-screen"
-                src="screens/android-surround.webp"
-                alt=""
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="dark" id="listen">
+      <section class="dark">
         <div class="sound-story">
+          <div id="listen"></div>
           <div id="watch"></div>
           <div class="sound-sticky wrap">
+            <section class="hero">
+              <div class="intro">
+                <p class="kicker">LOCAL NETWORK AUDIO</p>
+                <h1>
+                  One room.<br /><span class="phrase"
+                    ><em>Many</em> <span>speakers.</span></span
+                  >
+                </h1>
+                <p class="lead">
+                  Turn the devices around you into a surround system. Or open
+                  YouTube together with one shared play queue.
+                </p>
+                <a class="cta" href="downloads.html"
+                  >Get Reeved <span aria-hidden="true">↓</span></a
+                ><small>Windows x64 &nbsp;/&nbsp; Android 8+</small>
+              </div>
+              <div
+                class="art device-hero"
+                role="img"
+                aria-label="Reeved running on a Windows laptop and an Android phone"
+              >
+                <div class="soundrings"></div>
+                <div class="scene">
+                  <div class="product-laptop">
+                    <img
+                      src="devices/laptop.webp"
+                      alt=""
+                      width="649"
+                      height="452"
+                    /><img
+                      class="product-screen"
+                      src="screens/win-surround.webp"
+                      alt=""
+                    />
+                  </div>
+                  <div class="product-phone">
+                    <img
+                      src="devices/phone.webp"
+                      alt=""
+                      width="226"
+                      height="467"
+                    /><img
+                      class="product-screen"
+                      src="screens/android-surround.webp"
+                      alt=""
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
             <div class="sound-copy">
               <p class="kicker">SURROUND MODE</p>
               <h2>From one output <br />to every speaker.</h2>
