@@ -33,6 +33,13 @@
   let paused = false,
     clock = 0,
     lastFrame = 0;
+  const products = {};
+  for (const type of ["laptop", "phone", "tv", "desktop"]) {
+    const image = new Image();
+    image.onload = schedule;
+    image.src = "devices/" + type + ".webp";
+    products[type] = image;
+  }
   const motionButton = document.querySelector(".motion-toggle");
   motionButton.addEventListener("click", () => {
     paused = !paused;
@@ -158,209 +165,72 @@
         null,
         "rgba(202,194,162,.19)",
       );
+    function drawProduct(type, x, z, scale) {
+      const image = products[type];
+      if (!image.naturalWidth) return;
+      const [cx, base] = project([x, 0, z]);
+      const w = unit * scale,
+        h = (w * image.naturalHeight) / image.naturalWidth;
+      ctx.drawImage(image, cx - w / 2, base - h, w, h);
+      return { cx, base, w, h };
+    }
     function laptop() {
-      ellipse(0, -0.01, 0.16, 0.99, 0.64, "rgba(0,0,0,.26)");
-      path(
-        [
-          [-0.79, 0.06, -0.32],
-          [0.79, 0.06, -0.32],
-          [0.87, 0.06, 0.57],
-          [-0.87, 0.06, 0.57],
-        ],
-        "#a5abae",
-        "#d6dce0",
-      );
-      path(
-        [
-          [-0.87, 0.06, 0.57],
-          [0.87, 0.06, 0.57],
-          [0.84, 0, 0.57],
-          [-0.85, 0, 0.57],
-        ],
-        "#68695d",
-      );
-      for (let row = 0; row < 4; row++)
-        for (let col = 0; col < 13; col++) {
-          const x = -0.68 + col * 0.105,
-            z = -0.27 + row * 0.092;
-          path(
-            [
-              [x, 0.07, z],
-              [x + 0.087, 0.07, z],
-              [x + 0.087, 0.07, z + 0.067],
-              [x, 0.07, z + 0.067],
-            ],
-            "#333b3c",
-          );
-        }
-      path(
-        [
-          [-0.2, 0.07, 0.17],
-          [0.2, 0.07, 0.17],
-          [0.21, 0.07, 0.42],
-          [-0.21, 0.07, 0.42],
-        ],
-        "#9c9e8e",
-        "#777c70",
-      );
-      const screen = (x, y) => [x, y, -0.34 - y * 0.12];
-      path(
-        [
-          screen(-0.81, 0.07),
-          screen(0.81, 0.07),
-          screen(0.81, 1.13),
-          screen(-0.81, 1.13),
-        ],
-        "#2d302a",
-        "#b1b5a2",
-        1.5,
-      );
-      path(
-        [
-          screen(-0.792, 0.095),
-          screen(0.792, 0.095),
-          screen(0.792, 1.11),
-          screen(-0.792, 1.11),
-        ],
-        "#171b18",
-      );
-      for (let i = 0; i < 19; i++) {
-        const h =
-          0.06 +
-          0.24 *
+      ellipse(0, 0, 0, 0.95, 0.42, "rgba(0,0,0,.22)");
+      const bounds = drawProduct("laptop", 0, 0, 2.08);
+      if (!bounds) return;
+      const { cx, base, w, h } = bounds;
+      ctx.fillStyle = orange;
+      for (let i = 0; i < 21; i++) {
+        const amplitude =
+          0.05 +
+          0.16 *
             Math.abs(
-              Math.sin(i * 0.84 + clock * 0.0034) *
-                Math.cos(i * 0.23 - clock * 0.0021),
+              Math.sin(i * 0.71 + clock * 0.003) *
+                Math.cos(i * 0.32 - clock * 0.002),
             );
-        const x = -0.55 + i * 0.061;
-        path(
-          [screen(x, 0.7 - h * 0.5), screen(x, 0.7 + h * 0.5)],
-          null,
-          orange,
-          Math.max(1.3, unit * 0.028),
-          false,
+        ctx.fillRect(
+          cx + (i - 10) * w * 0.023,
+          base - h * 0.65 - (amplitude * h) / 2,
+          w * 0.012,
+          h * amplitude,
         );
       }
-      textAt(
-        "REEVED SURROUND",
-        screen(0, 0.39),
-        pale,
-        Math.max(7, unit * 0.102),
-      );
+      ctx.fillStyle = pale;
+      ctx.textAlign = "center";
+      ctx.font = "600 " + Math.max(7, w * 0.044) + "px Consolas,monospace";
+      ctx.fillText("REEVED SURROUND", cx, base - h * 0.42);
     }
     function receiver(p) {
-      const type =
-        p.code === "C"
-          ? "tv"
-          : p.code === "LFE"
-            ? "desktop"
-            : p.code === "SR"
-              ? "laptop"
-              : "phone";
-      const mobile = type === "phone";
-      const w = mobile ? 0.24 : type === "tv" ? 0.92 : 0.62;
-      const h = mobile ? 0.96 : type === "tv" ? 1.0 : 0.8;
-      const foot = type === "desktop" ? 0.28 : type === "tv" ? 0.15 : 0.035;
-      const angle = p.x < 0 ? 0.27 : -0.24;
-      const local = (x, y, z) => [
-        p.x + x * Math.cos(angle) + z * Math.sin(angle),
-        y * spread,
-        p.z - x * Math.sin(angle) + z * Math.cos(angle),
+      const type = { C: "tv", LFE: "desktop", SR: "laptop" }[p.code] || "phone";
+      const scale = { tv: 1.62, desktop: 1.34, laptop: 1.38, phone: 0.51 }[
+        type
       ];
-      function surface(points, fill, edge) {
-        path(
-          points.map((q) => local(...q)),
-          fill,
-          edge,
-        );
-      }
-      function panel(x1, y1, x2, y2, z, fill, edge) {
-        surface(
-          [
-            [x1, y1, z],
-            [x2, y1, z],
-            [x2, y2, z],
-            [x1, y2, z],
-          ],
-          fill,
-          edge,
-        );
-      }
       const active = p === selected;
       ellipse(
         p.x,
         0,
         p.z,
-        w * 1.15,
-        0.32,
+        scale * 0.52,
+        0.27,
         "rgba(0,0,0,.28)",
         active ? orange : null,
       );
-      if (type === "desktop" || type === "tv") {
-        panel(-0.05, 0, 0.05, foot, 0, "#909997");
-        surface(
-          [
-            [-w * 0.48, 0, -0.12],
-            [w * 0.48, 0, -0.12],
-            [w * 0.55, 0, 0.18],
-            [-w * 0.55, 0, 0.18],
-          ],
-          "#969d97",
-        );
-      }
-      if (type === "laptop")
-        surface(
-          [
-            [-w, 0.04, 0],
-            [w, 0.04, 0],
-            [w + 0.05, 0.015, 0.58],
-            [-w - 0.05, 0.015, 0.58],
-          ],
-          "#a5afab",
-          "#cbd3ca",
-        );
-      const bottom = foot,
-        top = h + foot;
-      const bevel = mobile ? 0.065 : 0.025;
-      const frame = [
-        [-w + bevel, bottom, 0],
-        [w - bevel, bottom, 0],
-        [w, bottom + bevel, 0],
-        [w, top - bevel, 0],
-        [w - bevel, top, 0],
-        [-w + bevel, top, 0],
-        [-w, top - bevel, 0],
-        [-w, bottom + bevel, 0],
-      ];
-      const [gx, gy] = project(local(-w, top, 0)),
-        [ex, ey] = project(local(w, bottom, 0));
-      const glass = ctx.createLinearGradient(gx, gy, ex + 1, ey + 1);
-      glass.addColorStop(0, "#101c22");
-      glass.addColorStop(0.47, active ? "#944524" : "#344c58");
-      glass.addColorStop(0.6, active ? "#eb955d" : "#749792");
-      glass.addColorStop(1, "#19272a");
-      surface(frame, glass, active ? orange : "#a7b3ac");
-      if (mobile) {
-        panel(-0.07, top - 0.07, 0.07, top - 0.047, 0.008, "#152020");
-        panel(-0.08, bottom + 0.035, 0.08, bottom + 0.044, 0.008, "#cbd4c8");
-      } else if (type === "desktop") {
-        panel(w + 0.08, 0.02, w + 0.33, 0.57, 0, "#596462", "#a2aaa2");
-        panel(w + 0.12, 0.4, w + 0.28, 0.42, 0.01, "#1e2828");
-      }
-      textAt(
-        p.code,
-        local(0, -0.15, 0.2),
-        active ? orange : pale,
-        Math.max(10, Math.min(14, width * 0.023)),
-      );
-      const [cx, cy] = project(local(0, foot + h * 0.5, 0));
+      const bounds = drawProduct(type, p.x, p.z, scale);
+      if (!bounds) return;
+      const { cx, base, w, h } = bounds;
       hitAreas.push({
         p,
         cx,
-        cy,
-        rx: Math.max(14, unit * w),
-        ry: Math.max(14, unit * h * 0.55),
+        cy: base - h / 2,
+        rx: Math.max(14, w / 2),
+        ry: Math.max(14, h / 2),
       });
+      textAt(
+        p.code,
+        [p.x, -0.16, p.z + 0.18],
+        active ? orange : pale,
+        Math.max(10, Math.min(14, width * 0.023)),
+      );
     }
     if (spread > 0.005) {
       for (const [index, p] of positions.entries()) {

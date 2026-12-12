@@ -1201,6 +1201,60 @@ details[open] summary:after {
     }
   }
 }
-.hero-notebook img,.hero-handset img{height:auto;pointer-events:none}
-.mast{position:relative;z-index:2}
-@keyframes arrive{from{translate:0 16px}to{translate:0 0}}
+.hero-notebook img,
+.hero-handset img {
+  height: auto;
+  pointer-events: none;
+}
+.mast {
+  position: relative;
+  z-index: 2;
+}
+@keyframes arrive {
+  from {
+    translate: 0 16px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.product-laptop,
+.product-phone {
+  position: absolute;
+  filter: drop-shadow(0 12px 8px #3c281c26);
+}
+.product-laptop {
+  width: 85%;
+  left: 0;
+  top: 22%;
+  transform: rotate(-3deg);
+}
+.product-phone {
+  width: 20%;
+  right: 3%;
+  bottom: 16%;
+  transform: rotate(5deg) translateZ(18px);
+}
+.product-laptop img,
+.product-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.product-laptop .product-screen,
+.product-phone .product-screen {
+  position: absolute;
+  object-fit: cover;
+}
+.product-laptop .product-screen {
+  inset: 3.05% auto auto 11.25%;
+  width: 77.7%;
+  height: 69.4%;
+  object-position: center top;
+}
+.product-phone .product-screen {
+  inset: 2.45% auto auto 4.8%;
+  width: 90%;
+  height: 94.8%;
+  border-radius: 9% / 4.4%;
+}
