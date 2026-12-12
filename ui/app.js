@@ -36,7 +36,17 @@ function updatePlayerVisibility() {
   else if (!visiblePlayer() && player.active) player.leave();
 }
 document.addEventListener("visibilitychange", updatePlayerVisibility);
+let updateAction = "check";
+$("updateAction").onclick = () => post(updateAction === "check" ? "updateCheck" : "updateInstall");
 function receive(data) {
+  if (data.type === "update") {
+    updateAction = data.action;
+    const button = $("updateAction");
+    button.disabled = updateAction === "busy";
+    button.textContent = updateAction === "install" ? "Install and reopen" : updateAction === "apk" ? "Install update" : updateAction === "store" ? "Open Google Play" : "Check for updates";
+    $("updateStatus").textContent = data.text;
+    return;
+  }
   if (data.type === "windowVisibility") {
     windowMinimized = data.minimized;
     updatePlayerVisibility();

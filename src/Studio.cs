@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -95,8 +95,10 @@ sealed class Studio
         var studio = new Studio();
         app.Run(studio.win);
     }
+    readonly ReleaseUpdate updates;
     Studio()
     {
+        updates = new ReleaseUpdate((action, text) => Emit(new { type = "update", action, text }));
         win.Content = view;
         win.StateChanged += (s, e) => Emit(new { type = "windowVisibility", minimized = win.WindowState == WindowState.Minimized });
         win.Loaded += async (s, e) =>
@@ -509,6 +511,10 @@ sealed class Studio
             if (win.WindowState != WindowState.Minimized)
                 Emit(new { type = "levels", scope, page = value, output = value == "playback" ? outputMeter.Read() : null,
                            channels = value == "surround" && speakerHub != null ? speakerHub.ReadLevels() : null });
+            break;
+        case "updateCheck":
+        case "updateInstall":
+            updates.Run(op == "updateInstall", win.Close, () => !closed);
             break;
         case "policyLink":
             if (value == "youtube") System.Diagnostics.Process.Start("https://www.youtube.com/t/terms");

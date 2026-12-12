@@ -9,6 +9,12 @@ Build Reeved from this branch using the instructions below. [Previous PulseSync 
 - **Windows** — open `Reeved.exe` on a Windows 10 or 11 x64 PC with .NET Framework 4.7.2 or newer and the Microsoft Edge WebView2 Runtime.
 - **Android** — transfer `Reeved-Android.apk` to the phone and open it to install. This is a sideloadable development-signed build for Android 8.0 and newer. Use an up-to-date Android System WebView. Tap **Allow media access** and enable Reeved in notification access settings to control other players. Reeves and YouTube also work without that permission.
 
+## Update Reeved
+
+Open **About → Check for updates** to check the latest stable GitHub release. On Windows, **Install and reopen** downloads the matching portable executable or MSI, verifies its SHA-256 digest, and reopens Reeved after installation. The portable build updates in its current folder, which must be writable. Installing disconnects active playback on that device.
+
+For a directly installed Android APK, choose **Install update**, approve the system update, then tap **Open**. Android may ask you to allow installations from Reeved. The new APK needs a higher version code and a compatible signing key. Google Play builds direct updates through the store. Existing profiles, playlists, and presets are retained.
+
 ## Windows surround output
 
 On dev, the Windows MSI includes the virtual output and speaker-picker listener. Selecting **Reeved Surround** starts routing to the hosted reeve. The portable EXE supports manual endpoint routing. Windows and Android receivers play their assigned channels. For a local movie with a delayed picture, use the optional VLC file player. [Surround setup and calibration](docs/surround.md)

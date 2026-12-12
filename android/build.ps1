@@ -12,7 +12,11 @@ function Run($exe,[string[]]$arguments){
     if($LASTEXITCODE){throw "$exe exited with $LASTEXITCODE"}
 }
 Run "$tools/aapt2.exe" @('compile','--dir',"$PSScriptRoot/res",'-o',"$work/res.zip")
-Run "$tools/aapt2.exe" @('link','-o',"$work/unsigned.apk",'-I',$androidJar,'--manifest',"$PSScriptRoot/AndroidManifest.xml",'-A',"$PSScriptRoot/../ui","$work/res.zip")
+# Only the directly distributed APK requests permission to launch package installation.
+$manifest = Join-Path $work 'AndroidManifest.xml'
+$xml = [IO.File]::ReadAllText("$PSScriptRoot/AndroidManifest.xml").Replace('<application ', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/><application ')
+[IO.File]::WriteAllText($manifest,$xml)
+Run "$tools/aapt2.exe" @('link','-o',"$work/unsigned.apk",'-I',$androidJar,'--manifest',$manifest,'-A',"$PSScriptRoot/../ui","$work/res.zip")
 $sources=(Get-ChildItem "$PSScriptRoot/src" -Recurse -Filter '*.java').FullName
 Run javac (@('-encoding','UTF-8','--release','8','-classpath',$androidJar,'-d',"$class")+$sources)
 Run jar @('cf',"$work/app.jar",'-C',"$class",'.')

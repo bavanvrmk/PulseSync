@@ -31,6 +31,7 @@ public final class Main extends Activity {
     int speakerChannel = -1, speakerTrim = 0, speakerVersion;
     WifiManager.MulticastLock wifi;
     WebView view;
+    final ReleaseUpdate updates = new ReleaseUpdate(this);
     WebMessagePort port;
     AlertDialog inviteDialog;
     android.media.audiofx.Visualizer outputLevels;
@@ -354,6 +355,10 @@ public final class Main extends Activity {
     void handle(JSONObject d) throws Exception {
         String op = d.getString("op"), v = d.optString("value");
         switch (op) {
+            case "updateCheck":
+            case "updateInstall":
+                updates.run(op.equals("updateInstall"));
+                break;
             case "policyLink": {
                 String url;
                 if ("youtube".equals(v)) url = "https://www.youtube.com/t/terms";

@@ -18,6 +18,8 @@ The Android output meter requests audio recording permission to measure playback
 
 The YouTube feature uses YouTube API Services and an embedded player. Video and playlist identifiers, player requests, IP address and browser or device connection information may reach Google. The embedded player may use cookies or similar storage. Using YouTube through this app is subject to the [YouTube Terms of Service](https://www.youtube.com/t/terms). See the [Google Privacy Policy](https://policies.google.com/privacy). The optional vendor website and the portable app’s driver download contact VB-Audio when used. The Windows installer bundles the driver archive.
 
+Selecting **Check for updates** contacts GitHub to read public release metadata. Choosing to install downloads the matching asset from GitHub. GitHub receives the requesting IP address and ordinary HTTPS request metadata. Checks are user-initiated.
+
 ## Storage and choices
 
 Preferences, playlists, reeve presets and a generated device identifier are stored in the app’s local browser profile. Windows also stores its remembered manual output selection in the local Reeved application data directory. Installed output setup stores endpoint configuration in the Windows registry. Reeve audio processing uses memory. The reviewed app has no user account or publisher-operated audio storage service. A user operating another device may have their own software or recording capabilities.

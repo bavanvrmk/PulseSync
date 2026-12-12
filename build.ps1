@@ -23,7 +23,10 @@ $managed=Get-Item "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll","$sdk/lib/ne
 $refs = @($metadata, "$fx/System.Runtime.dll", "$fx/System.Runtime.WindowsRuntime.dll", "$fx/System.ObjectModel.dll", "$fx/System.dll", "$fx/System.Core.dll", "$fx/System.Web.Extensions.dll", "$fx/System.IO.Compression.dll", "$fx/System.IO.Compression.FileSystem.dll", "$fx/System.Xaml.dll", "$fx/WPF/WindowsBase.dll", "$fx/WPF/PresentationCore.dll", "$fx/WPF/PresentationFramework.dll") + $managed.FullName
 $refs = $refs | ForEach-Object { "/r:$_" }
 $files = Get-ChildItem "$PSScriptRoot/src/*.cs" | ForEach-Object FullName
-$resources=@(Get-ChildItem "$PSScriptRoot/ui" -File) + $managed + @(Get-Item "$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt")
+$worker=Join-Path $PSScriptRoot 'build/ReevedUpdate.exe'
+& "$fx/csc.exe" /nologo /target:winexe "/r:$fx/System.Windows.Forms.dll" "/out:$worker" (Get-Item "$PSScriptRoot/windows/UpdateWorker.cs").FullName
+if ($LASTEXITCODE) { throw 'Updater compilation failed.' }
+$resources=@(Get-Item $worker) + @(Get-ChildItem "$PSScriptRoot/ui" -File) + $managed + @(Get-Item "$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt")
 $embed=$resources | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 & "$fx/csc.exe" /nologo "/win32icon:$PSScriptRoot/src/Reeved.ico" /target:winexe /platform:x64 /optimize+ "/out:$Output" @refs @embed @files
 if ($LASTEXITCODE) { throw 'Compilation failed.' }

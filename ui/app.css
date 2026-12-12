@@ -107,6 +107,8 @@ summary { cursor: pointer; padding: 10px 0; }
 #screen { width: 100%; min-height: 200px; aspect-ratio: 16/9; background: #272421; position: relative; overflow: hidden; border-radius: 10px 10px 0 0; margin-top: 16px; }
 #mount, #screen iframe { width: 100%; height: 100%; border: 0; }
 #placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #dbd5c9; font-size: 42px; pointer-events: none; }
+.updateControls { margin-block: 1.25rem; }
+.updateControls p { margin-top: 0.5rem; }
 .youtube-policy {
   max-width: 66ch;
   margin-block: 1.5rem 0.5rem;

@@ -64,3 +64,7 @@ Get-FileHash -Algorithm SHA256 Reeved.exe,Reeved-Android.apk
 Run `./tests/interop.ps1` for Windows/Java TLS pairing in both host directions, wrong-code rejection, PCM integrity and speaker deadline checks. Run `./tests/surround.ps1` for six encrypted speaker connections, delayed VLC video, pause and seek. Run `./tests/system-output.ps1` for channel mapping. Run `node --test tests/video.test.cjs tests/player-isolation.test.cjs` for buffering coordination and player-origin filtering.
 
 The 5.4 dev check paired the Windows executable with the installed APK on an Android 15 emulator in both host directions. ADB port forwarding carried TCP across the emulator network. The Android receiver rendered the Windows channel-test audio. Both embedded players played a live YouTube video, held when a test delayed one viewer’s readiness, and resumed after a seek. These checks measure software positions and packet deadlines. Acoustic alignment needs physical speakers.
+
+## GitHub update assets
+
+Use a stable release tagged `vMAJOR.MINOR.PATCH` in `bavanvrmk/PulseSync`. Attach `Reeved.exe`, `Reeved-Setup.msi`, and `Reeved-Android.apk` for their respective installation types. The updater reads the size and SHA-256 digest from GitHub’s asset metadata. Keep the MSI upgrade code and Android signing identity. Bump the Windows assembly version, MSI version, Android version name and code, and About version together. Only the direct APK declares the package-install permission.
