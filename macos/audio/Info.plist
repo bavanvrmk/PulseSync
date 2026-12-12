@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>ReevedSurround</string>
+<key>CFBundleIdentifier</key><string>app.reeved.surround.driver</string>
+<key>CFBundleName</key><string>Reeved Surround</string>
+<key>CFBundlePackageType</key><string>BNDL</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFPlugInFactories</key><dict>
+<key>F579ABCD-4A67-4C22-9969-88592C951DB0</key><string>ReevedFactory</string>
+</dict>
+<key>CFPlugInTypes</key><dict>
+<key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key>
+<array><string>F579ABCD-4A67-4C22-9969-88592C951DB0</string></array>
+</dict>
+<key>sandboxSafe</key><true/>
+</dict></plist>

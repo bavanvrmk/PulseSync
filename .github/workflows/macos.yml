@@ -22,8 +22,8 @@ jobs:
         with:
           node-version: 24
       - run: bash macos/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Reeved-${{ matrix.runner }}
-          path: build/mac-*/Reeved-*.zip
+          path: build/mac-*/Reeved-*.pkg
           if-no-files-found: error
