@@ -98,12 +98,13 @@ public final class Main extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (!"app.pulsesync.studio".equals(u.getHost()))
+                boolean playerHost = "player.pulsesync.studio".equals(u.getHost());
+                if (!playerHost && !"app.pulsesync.studio".equals(u.getHost()))
                     return null;
                 String path = u.getPath();
-                if (path == null
-                    || !path.matches("/(index\\.html|app\\.css|app\\.js|workspace\\.js|coord\\.js|"
-                                     + "placement\\.js|geometry\\.js|qrcode\\.js|meters\\.js|surround\\.js|video\\.js)"))
+                if (!"https".equals(u.getScheme()) || u.getPort() != -1 || path == null
+                    || (playerHost ? !path.matches("/player-frame\\.(html|js)") : !path.matches("/(index\\.html|app\\.css|app\\.js|workspace\\.js|coord\\.js|"
+                                     + "player-proxy\\.js|placement\\.js|geometry\\.js|qrcode\\.js|meters\\.js|surround\\.js|video\\.js)")))
                     return new WebResourceResponse("text/plain", "utf-8", null);
                 try {
                     return new WebResourceResponse(path.endsWith(".js") ? "application/javascript"
@@ -433,7 +434,7 @@ public final class Main extends Activity {
                 Room r = bind(key);
                 try {
                     name = "Reeve " + Room.hex(Room.random(3));
-                    int port = r.host();
+                    int port = r.host(HostIdentity.create());
                     discovery.advertise(port, name, priv ? "private" : Room.hex(key));
                     role = "host";
                     code = pin;

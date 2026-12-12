@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
 import java.util.concurrent.*;
+import javax.net.ssl.*;
+import java.security.cert.X509Certificate;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -49,23 +51,29 @@ final class Room implements Closeable {
         thread.start();
     }
     static final class Wire implements Closeable {
-        final Socket socket;
+        final SSLSocket socket;
         final byte[] key;
         final boolean host;
         final DataInputStream in;
         final OutputStream out;
-        byte[] context = new byte[32];
+        byte[] context = new byte[64];
         long sent, received;
-        Wire(Socket s, byte[] k, boolean h) throws IOException {
-            socket = s;
+        Wire(Socket s, byte[] k, boolean h, SSLContext tls) throws Exception {
+            socket = (SSLSocket) tls.getSocketFactory().createSocket(s, "reeved.local", s.getPort(), true);
+            socket.setUseClientMode(!h);
+            socket.setEnabledProtocols(new String[]{"TLSv1.2"});
             key = k;
             host = h;
             s.setTcpNoDelay(true);
-            s.setSoTimeout(6000);
-            in = new DataInputStream(s.getInputStream());
-            out = s.getOutputStream();
+            socket.setSoTimeout(6000);
+            in = new DataInputStream(socket.getInputStream());
+            out = socket.getOutputStream();
         }
         void pair() throws Exception {
+            socket.startHandshake();
+            SSLSession tls = socket.getSession();
+            byte[] cert = (host ? tls.getLocalCertificates() : tls.getPeerCertificates())[0].getEncoded();
+            System.arraycopy(MessageDigest.getInstance("SHA-256").digest(cert), 0, context, 32, 32);
             byte[] local = random(16), other = new byte[16];
             if (host) {
                 out.write(local);
@@ -150,7 +158,22 @@ final class Room implements Closeable {
     long clock() {
         return now() + offset;
     }
-    int host() throws IOException {
+    private SSLContext serverTls;
+    static SSLContext clientTls() throws GeneralSecurityException {
+        // The invite HMAC binds both nonces and the remote certificate before application traffic.
+        X509TrustManager peer = new X509TrustManager() {
+            public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+            public void checkClientTrusted(X509Certificate[] chain, String auth) { throw new UnsupportedOperationException(); }
+            public void checkServerTrusted(X509Certificate[] chain, String auth) throws java.security.cert.CertificateException {
+                if (chain == null || chain.length == 0) throw new java.security.cert.CertificateException("Missing host identity");
+            }
+        };
+        SSLContext tls = SSLContext.getInstance("TLS");
+        tls.init(null, new TrustManager[]{peer}, null);
+        return tls;
+    }
+    int host(SSLContext identity) throws IOException {
+        serverTls = identity;
         server = new ServerSocket(0, 8);
         run(() -> {
             while (!stopped) {
@@ -175,7 +198,7 @@ final class Room implements Closeable {
         event.members(n);
     }
     void serve(Socket s, String id) {
-        try (Wire w = new Wire(s, key, true)) {
+        try (Socket accepted = s; Wire w = new Wire(accepted, key, true, serverTls)) {
             w.pair();
             while (!stopped) {
                 String msg = w.receive();
@@ -216,7 +239,7 @@ final class Room implements Closeable {
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress(hostIp, hostPort), 4500);
-            Wire wire = new Wire(s, key, false);
+            Wire wire = new Wire(s, key, false, clientTls());
             wire.pair();
             wire.send("A " + channel);
             if (!wire.receive().equals("A 1"))
@@ -234,7 +257,7 @@ final class Room implements Closeable {
             ScheduledExecutorService ping = Executors.newSingleThreadScheduledExecutor();
             try (Socket s = new Socket()) {
                 s.connect(new InetSocketAddress(ip, port), 4500);
-                try (Wire w = new Wire(s, key, false)) {
+                try (Wire w = new Wire(s, key, false, clientTls())) {
                     w.pair();
                     synchronized (this) {
                         if (stopped)

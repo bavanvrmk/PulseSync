@@ -20,7 +20,7 @@ sealed class Listing
 sealed class Discovery : IDisposable
 {
     const int Port = 45816;
-    const string Query = "PULSESYNC/2 FIND";
+    const string Query = "REEVED/3 FIND";
     readonly UdpClient scan = new UdpClient(0);
     readonly Dictionary<string, Listing> found = new Dictionary<string, Listing>();
     readonly Timer timer;
@@ -67,7 +67,7 @@ sealed class Discovery : IDisposable
         }
         server = socket;
         Listen(socket, true,
-               "PULSESYNC/2 " + LocalId + " " + port + " " + access + " " +
+               "REEVED/3 " + LocalId + " " + port + " " + access + " " +
                    Convert.ToBase64String(Encoding.UTF8.GetBytes(name)));
     }
     void Listen(UdpClient socket, bool host, string advert)
@@ -94,7 +94,7 @@ sealed class Discovery : IDisposable
                                }
                                var p = msg.Split(' ');
                                int port;
-                               if (p.Length != 5 || p[0] != "PULSESYNC/2" || p[1] == LocalId ||
+                               if (p.Length != 5 || p[0] != "REEVED/3" || p[1] == LocalId ||
                                    !Regex.IsMatch(p[1], "^[a-fA-F0-9]{32}$") ||
                                    !int.TryParse(p[2], out port) || port < 1 || port > 65535 ||
                                    !(p[3] == "private" || Regex.IsMatch(p[3], "^[A-Fa-f0-9]{32}$")))

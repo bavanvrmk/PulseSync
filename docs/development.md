@@ -11,7 +11,7 @@ Install a Windows 10 or 11 SDK with UnionMetadata and the system x64 .NET Framew
 ./Reeved.exe
 ```
 
-The first build downloads the pinned WebView2 SDK from NuGet. Later builds reuse the cache under `build/webview/`. The executable embeds the shared UI, WebView2 assemblies, x64 loader and accompanying notices. On first launch, it extracts those resources under `%LOCALAPPDATA%\Reeved\runtime`. Existing installations reuse their PulseSync profile to preserve playlists, presets and preferences. Android retains its package ID and both platforms retain the WebView origin and LAN discovery identifier for compatibility. On new installations browser data lives under `%LOCALAPPDATA%\Reeved\browser`.
+The first build downloads the pinned WebView2 SDK from NuGet. Later builds reuse the cache under `build/webview/`. The executable embeds the shared UI, WebView2 assemblies, x64 loader and accompanying notices. On first launch, it extracts those resources under `%LOCALAPPDATA%\Reeved\runtime`. Existing installations reuse their PulseSync profile to preserve playlists, presets and preferences. Android retains its package ID and both platforms retain the app WebView origin for profile compatibility. Version 5.4 uses a separate player origin and a new LAN discovery identifier for encrypted peers. On new installations browser data lives under `%LOCALAPPDATA%\Reeved\browser`.
 
 To build alongside a running copy, use a separate output filename.
 
@@ -58,3 +58,9 @@ Build both artifacts from the release commit. Run both test commands and verify 
 ```powershell
 Get-FileHash -Algorithm SHA256 Reeved.exe,Reeved-Android.apk
 ```
+
+## Encrypted playback checks
+
+Run `./tests/interop.ps1` for Windows/Java TLS pairing in both host directions, wrong-code rejection, PCM integrity and speaker deadline checks. Run `./tests/surround.ps1` for six encrypted speaker connections, delayed VLC video, pause and seek. Run `./tests/system-output.ps1` for channel mapping. Run `node --test tests/video.test.cjs tests/player-isolation.test.cjs` for buffering coordination and player-origin filtering.
+
+The 5.4 dev check paired the Windows executable with the installed APK on an Android 15 emulator in both host directions. ADB port forwarding carried TCP across the emulator network. The Android receiver rendered the Windows channel-test audio. Both embedded players played a live YouTube video, held when a test delayed one viewer’s readiness, and resumed after a seek. These checks measure software positions and packet deadlines. Acoustic alignment needs physical speakers.

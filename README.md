@@ -26,7 +26,7 @@ Playback on Windows shows the peak of the default multimedia output, including o
 3. Start media in each player so the operating system can discover it. Select the sources to control on each device. The single **Play all / Pause all** button sends a scheduled command to selected sources throughout the reeve.
 4. Choose **Leave reeve** to disconnect. Closing the host ends the reeve.
 
-Discovery uses UDP port 45816 and authenticated playback messages use a host-assigned TCP port. Allow the Windows app on the private network if Windows Firewall prompts. Guest Wi-Fi with client isolation can prevent devices from discovering or reaching one another. Windows also accepts invites from earlier PulseSync hosts under **Reeves → Use a legacy invite** for audio control.
+Discovery uses UDP port 45816 and authenticated playback messages use a host-assigned TCP port. Allow the Windows app on the private network if Windows Firewall prompts. Guest Wi-Fi with client isolation can prevent devices from discovering or reaching one another. Update all devices to 5.4 or later. Control messages and surround audio use TLS. UDP discovery remains visible on the LAN. On Windows, **Reeves → Use a direct invite** connects to a compatible host by address and key.
 
 ## Watch YouTube together
 
@@ -38,7 +38,7 @@ System audio sources use each player's operating-system media controls. They kee
 
 ## Reeve presets and preferences
 
-On the host, open **Reeve presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and compatible receivers, including PulseSync 4 and later, plus reeve privacy and the VLC buffer. Apply a preset while disconnected to host a new reeve. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing reeve keeps that reeve’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
+On the host, open **Reeve presets**, name the current setup and choose **Save current setup**. A preset records the selected channel and timing trim for this device and receivers using the encrypted protocol, plus reeve privacy and the VLC buffer. Apply a preset while disconnected to host a new reeve. When a saved receiver rejoins, its assignment is restored. Choose **Connect speaker** on inactive outputs. Applying a preset to an existing reeve keeps that reeve’s access setting. The new buffer applies when opening media. **Update** replaces a saved setup and **Delete** removes it. Device identities and presets use local app storage.
 
 Open **Settings** to choose the opening page, default VLC buffer and access for new reeves. **About** shows the installed version, platform and supported playback roles. The header identifies the current reeve and connected device count. Use the floating bottom navigation bar on either platform. On smaller screens, More opens reeve presets, settings and app information. Select System, Light or Dark in Settings to change appearance immediately.
 

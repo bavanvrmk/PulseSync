@@ -109,7 +109,16 @@ sealed class Studio
                 var core = view.CoreWebView2;
                 core.SetVirtualHostNameToFolderMapping("app.pulsesync.studio", Bootstrap.Assets,
                                                        CoreWebView2HostResourceAccessKind.Deny);
-                core.PermissionRequested += (a, b) => b.State = CoreWebView2PermissionState.Deny;
+                core.SetVirtualHostNameToFolderMapping("player.pulsesync.studio", Path.Combine(Bootstrap.Assets, "player"),
+                                                       CoreWebView2HostResourceAccessKind.DenyCors);
+                core.PermissionRequested += (a, b) =>
+                {
+                    Uri source;
+                    bool playerAutoplay = b.PermissionKind == CoreWebView2PermissionKind.Autoplay &&
+                        Uri.TryCreate(b.Uri, UriKind.Absolute, out source) && source.Scheme == "https" &&
+                        source.IsDefaultPort && (source.Host == "www.youtube.com" || source.Host == "player.pulsesync.studio");
+                    b.State = playerAutoplay ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+                };
                 core.Settings.AreHostObjectsAllowed = false;
                 core.Settings.IsStatusBarEnabled = false;
                 core.NavigationStarting += (a, b) =>
@@ -544,7 +553,7 @@ sealed class Studio
             int port;
             if (!m.Success || !IPAddress.TryParse(m.Groups[1].Value, out ip) ||
                 !int.TryParse(m.Groups[2].Value, out port) || port < 1 || port > 65535)
-                throw new IOException("Invalid legacy invite.");
+                throw new IOException("Invalid direct invite.");
             var r = Bind(Discovery.ParseKey(m.Groups[3].Value));
             role = "joining";
             label = ip.ToString();

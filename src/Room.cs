@@ -1,10 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -15,12 +18,13 @@ namespace Reeved
 sealed class Wire : IDisposable
 {
     readonly TcpClient tcp;
-    readonly NetworkStream stream;
+    readonly SslStream stream;
+    readonly X509Certificate2 identity;
     readonly byte[] key;
     byte[] context;
     long sent, received;
     readonly bool host;
-    public Wire(TcpClient client, byte[] secret, bool server)
+    public Wire(TcpClient client, byte[] secret, bool server, X509Certificate2 certificate = null)
     {
         tcp = client;
         key = secret;
@@ -28,7 +32,9 @@ sealed class Wire : IDisposable
         tcp.NoDelay = true;
         tcp.ReceiveTimeout = 6000;
         tcp.SendTimeout = 2000;
-        stream = tcp.GetStream();
+        identity = certificate;
+        // The invite proof below authenticates the exact TLS certificate on both ends.
+        stream = new SslStream(tcp.GetStream(), false, (sender, cert, chain, errors) => server || cert != null);
     }
     public static byte[] Random(int n)
     {
@@ -50,6 +56,10 @@ sealed class Wire : IDisposable
     }
     public void Pair()
     {
+        if (host)
+            stream.AuthenticateAsServer(identity, false, SslProtocols.Tls12, false);
+        else
+            stream.AuthenticateAsClient("reeved.local", null, SslProtocols.Tls12, false);
         var nonce = Random(16);
         byte[] other;
         if (host)
@@ -62,7 +72,9 @@ sealed class Wire : IDisposable
             other = Read(16);
             stream.Write(nonce, 0, 16);
         }
-        context = (host ? nonce.Concat(other) : other.Concat(nonce)).ToArray();
+        using (var sha = SHA256.Create())
+            context = (host ? nonce.Concat(other) : other.Concat(nonce))
+                .Concat(sha.ComputeHash((host ? identity : stream.RemoteCertificate).GetRawCertData())).ToArray();
         if (!host)
             Send("1");
         if (Receive() != "1")
@@ -129,6 +141,7 @@ sealed class Wire : IDisposable
     public void Dispose()
     {
         tcp.Close();
+        stream.Dispose();
     }
 }
 sealed class Room : IDisposable
@@ -142,6 +155,7 @@ sealed class Room : IDisposable
     readonly object gate = new object();
     readonly List<Wire> clients = new List<Wire>();
     readonly byte[] key;
+    X509Certificate2 identity;
     TcpListener listener;
     Wire upstream;
     volatile bool stopped;
@@ -241,6 +255,12 @@ sealed class Room : IDisposable
     }
     public void Host(string address)
     {
+        using (var rsa = new RSACng(2048))
+        {
+            var request = new CertificateRequest("CN=reeved.local", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using (var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1)))
+                identity = new X509Certificate2(generated.Export(X509ContentType.Pfx));
+        }
         listener = new TcpListener(IPAddress.Any, 0);
         listener.Start(8);
         Invite = address + ":" + ((IPEndPoint)listener.LocalEndpoint).Port + "/" +
@@ -293,7 +313,19 @@ sealed class Room : IDisposable
     void Serve(TcpClient tcp)
     {
         string id = Interlocked.Increment(ref peerSerial).ToString();
-        using (var peer = new Wire(tcp, key, true))
+        X509Certificate2 certificate;
+        lock (gate)
+        {
+            if (stopped)
+            {
+                tcp.Close();
+                Interlocked.Decrement(ref pending);
+                return;
+            }
+            certificate = new X509Certificate2(identity);
+        }
+        using (certificate)
+        using (var peer = new Wire(tcp, key, true, certificate))
         {
             try
             {
@@ -341,6 +373,9 @@ sealed class Room : IDisposable
             {
             }
             catch (SocketException)
+            {
+            }
+            catch (AuthenticationException)
             {
             }
             catch (ObjectDisposedException)
@@ -461,6 +496,7 @@ sealed class Room : IDisposable
             listener.Stop();
         lock (gate)
         {
+            if (identity != null) { identity.Dispose(); identity = null; }
             foreach (var c in clients)
                 c.Dispose();
             if (upstream != null)

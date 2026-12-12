@@ -10,7 +10,7 @@ Both platforms can host or join. Each runs its own players and streams YouTube d
 | Authentication, clock and transport | `Room.cs` | `Room.java` |
 | Interface and video | Shared files in `ui/` | Same files packaged as APK assets |
 
-The shells serve bundled content from a virtual HTTPS origin. The Windows shell receives top-level WebView messages. Android transfers a message port to the app page. Native operations include hosting, joining, source selection and scheduled playback. Events from native code update the interface.
+The shells serve bundled content from a virtual HTTPS origin. The Windows shell receives top-level WebView messages. Android transfers a message port to the app page. Native operations include hosting, joining, source selection and scheduled playback. Events from native code update the interface. YouTube and the playlist reader run on a separate HTTPS origin in sandboxed frames. The main page permits only bundled scripts. Both sides check the sender window and exact origin. The frame accepts player commands and returns typed media observations. Native commands are handled only by the main document.
 
 ## Discovery and access
 
@@ -18,7 +18,7 @@ A scanner broadcasts a UDP query on port 45816 about every 2.5 seconds. Hosts re
 
 A public reeve advertises its key to reachable LAN participants. A private reeve advertises its name and private status. Both participants derive the private key locally from the code shown on the host. Hosting again creates a fresh key. Each host also creates a fresh display name. The host keeps the invite code in native memory and sends only a privacy flag to the WebView. Showing and copying the host code require a native dialog.
 
-The TCP handshake exchanges fresh nonces. Each subsequent frame carries an HMAC-SHA256 tag covering the connection context, direction, sequence number and payload. This authenticates ordered messages. Payloads, including video IDs, remain visible to someone able to observe network traffic.
+Each control or speaker connection first establishes TLS 1.2 with a fresh host certificate created for the reeve. Within TLS, both endpoints exchange fresh nonces and prove possession of the invite key. The proof includes the SHA-256 digest of the TLS server certificate to bind pairing to that host. Each subsequent frame carries an HMAC-SHA256 tag covering the connection context, direction, sequence number and payload. This authenticates ordered messages. TLS encrypts the frames, including video IDs, playback deadlines and PCM samples. UDP discovery, peer IP addresses, packet sizes and timing remain visible. Public discovery allows anyone on the LAN to join or advertise another host. Use a private reeve and share its code separately when host identity matters. Older plaintext peers cannot join.
 
 ## Transport and clock
 

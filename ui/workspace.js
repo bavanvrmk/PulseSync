@@ -456,14 +456,6 @@ class Workspace {
   }
   importList(list) {
     return new Promise((resolve, reject) => {
-      if (!window.YT?.Player) {
-        reject(
-          Error(
-            "The YouTube player is still loading. Try again once connected.",
-          ),
-        );
-        return;
-      }
       const preview = $("importPreview"),
         mount = document.createElement("div");
       preview.replaceChildren(mount);
@@ -490,11 +482,7 @@ class Workspace {
           );
       };
       this.cancelImport = () => finish(null);
-      loader = new YT.Player(mount, {
-        height: 200,
-        width: "100%",
-        playerVars: { origin: location.origin, playsinline: 1 },
-        events: {
+      loader = new IsolatedPlayer(mount, {
           onReady: () => {
             loader.mute();
             loader.cuePlaylist({ listType: "playlist", list });
@@ -504,7 +492,6 @@ class Workspace {
             }, 250);
           },
           onError: () => finish(null),
-        },
       });
       timeout = setTimeout(() => finish(null), 15000);
     });

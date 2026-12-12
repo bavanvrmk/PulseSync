@@ -24,7 +24,9 @@ static class Bootstrap
             Directory.CreateDirectory(Assets);
             foreach (var file in app.GetManifestResourceNames())
             {
-                string path = Path.Combine(Assets, file);
+                var folder = file.StartsWith("player-frame.", StringComparison.Ordinal) ? Path.Combine(Assets, "player") : Assets;
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, file);
                 if (File.Exists(path))
                     continue;
                 string temp = path + "." + Guid.NewGuid();

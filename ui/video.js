@@ -29,7 +29,6 @@ class SharedPlayer {
       volume();
     };
     this.msg = (t) => (document.getElementById("videoNote").textContent = t);
-    window.onYouTubeIframeAPIReady = () => this.create();
     document.getElementById("vtoggle").onclick = () => {
       if (!this.current) return;
       if (this.blocked) {
@@ -73,22 +72,15 @@ class SharedPlayer {
   enter() {
     this.active = true;
     this.send("watch");
-    if (window.YT?.Player) this.create();
-    else if (!document.querySelector("#youtube-api")) {
-      const script = document.createElement("script");
-      script.id = "youtube-api";
-      script.src = "https://www.youtube.com/iframe_api";
-      script.onerror = () => {
-        script.remove();
-        this.msg("YouTube could not be reached. Reopen this tab to retry.");
-      };
-      document.head.append(script);
-    }
+    this.create();
   }
   leave() {
     this.active = false;
     this.send("leave");
     this.reset();
+    this.player?.destroy();
+    this.player = null;
+    this.apiReady = false;
   }
   reset() {
     clearTimeout(this.timer);
@@ -108,16 +100,7 @@ class SharedPlayer {
   }
   create() {
     if (this.player || !this.active) return;
-    this.player = new YT.Player("mount", {
-      width: "100%",
-      height: "100%",
-      playerVars: {
-        playsinline: 1,
-        controls: 0,
-        disablekb: 1,
-        origin: location.origin,
-      },
-      events: {
+    this.player = new IsolatedPlayer(document.getElementById("mount"), {
         onReady: () => {
           this.apiReady = true;
           this.apply(true);
@@ -125,13 +108,14 @@ class SharedPlayer {
         onStateChange: (e) => this.changed(e.data),
         onAutoplayBlocked: () =>
           this.problem("Tap Enable playback on this device to continue."),
-        onError: (e) =>
+        onError: (e) => {
+          if (!this.apiReady) { this.msg("YouTube could not be reached. Reopen this tab to retry."); return; }
           this.problem(
             "YouTube player error " +
               e.data +
               ". Retry or load another embeddable video.",
-          ),
-      },
+          );
+        },
     });
   }
   problem(text) {
@@ -179,6 +163,8 @@ class SharedPlayer {
     let c = this.current;
     if (!this.active || !c || !this.apiReady) return;
     const generation = ++this.generation;
+    if (this.rate && this.rate !== 1) this.player.setPlaybackRate(1);
+    this.rate = 1;
     this.warming = false;
     this.readySent = false;
     this.armed = false;
@@ -216,7 +202,6 @@ class SharedPlayer {
       this.loaded = c.id;
     } else {
       if (this.muted) this.player.mute();
-      else this.player.unMute();
       this.timer = setTimeout(
         () => {
           if (this.generation !== generation) return;
@@ -239,6 +224,11 @@ class SharedPlayer {
   changed(state) {
     const c = this.current;
     if (!this.active || !c || !this.apiReady) return;
+    if (c.mode === "run" && this.armed && state === 1 && !this.muted) this.player.unMute();
+    if (c.mode === "wait" && this.warming && state === 5 && this.player.getVideoData()?.video_id === c.id) {
+      this.player.playVideo();
+      return;
+    }
     if (c.mode === "wait" && this.warming && state === 1) {
       if (
         this.player.getVideoData()?.video_id !== c.id ||
@@ -297,11 +287,22 @@ class SharedPlayer {
       Math.floor(now / 60) +
       ":" +
       String(Math.floor(now % 60)).padStart(2, "0");
+    if (this.armed && this.current.mode === "run" && this.player.getPlayerState() === 1) {
+      const drift = this.target() - now;
+      // Briefly correct normal decoder startup skew without seeking and rebuffering the group.
+      let rate = 1;
+      if (drift > 0.18 || (this.rate === 1.25 && drift > 0.06)) rate = 1.25;
+      if (drift < -0.18 || (this.rate === 0.75 && drift < -0.06)) rate = 0.75;
+      if (Math.abs(drift) <= 1.25 && rate !== this.rate) {
+        this.player.setPlaybackRate(rate);
+        this.rate = rate;
+      }
+    }
     if (
       this.armed &&
       this.current.mode === "run" &&
-      this.player.getPlayerState() === 1 &&
-      Math.abs(now - this.target()) > 1.25
+      this.clock() - this.current.at > 1250 &&
+      (this.player.getPlayerState() !== 1 || Math.abs(now - this.target()) > 1.25)
     ) {
       this.send(
         "stall " +

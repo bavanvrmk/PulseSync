@@ -19,6 +19,8 @@ function AwaitPort($file){
 $p=Start-Process "$work/RoomHost.exe" -WorkingDirectory $work -ArgumentList windows.port -WindowStyle Hidden -PassThru
 & java -cp $work app.pulsesync.studio.RoomClient (AwaitPort "$work/windows.port")
 if($LASTEXITCODE -or !$p.WaitForExit(5000) -or $p.ExitCode){throw 'Windows-hosted test failed'}
+& keytool -genkeypair -alias host -keyalg RSA -keysize 2048 -storetype PKCS12 -keystore "$work/host.p12" -storepass interop -keypass interop -dname CN=reeved.local -validity 1
+if($LASTEXITCODE){throw 'Test identity generation failed'}
 $p=Start-Process java -WorkingDirectory $work -ArgumentList '-cp','.','app.pulsesync.studio.AndroidRoomHost','android.port' -WindowStyle Hidden -PassThru
 & "$work/WindowsRoomClient.exe" (AwaitPort "$work/android.port")
 if($LASTEXITCODE -or !$p.WaitForExit(5000) -or $p.ExitCode){throw 'Android-hosted test failed'}

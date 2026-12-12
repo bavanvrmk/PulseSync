@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; frame-src https://player.pulsesync.studio; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Reeved</title>
     <link rel="stylesheet" href="app.css" />
   </head>
@@ -203,7 +204,7 @@
         </div>
         <div id="rooms" class="card"></div>
         <details id="legacy">
-          <summary>Use a legacy invite</summary>
+          <summary>Use a direct invite</summary>
           <form id="manualForm">
             <label for="invite">Invite from an earlier Windows version</label>
             <div class="inputrow">
@@ -332,7 +333,7 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>5.3.1</dd>
+            <dd>5.4.0</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
@@ -348,7 +349,7 @@
           </p>
           <details><summary>Privacy and data use</summary>
             <p>Nearby devices can see a randomly generated reeve name and its reeve access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
-            <p>A private code controls admission. Reeve traffic is authenticated and travels without encryption. Use a trusted network. Stop routing or leave the reeve to end audio sharing.</p>
+            <p>A private code controls admission. Playback commands and surround audio use encrypted connections. Nearby devices can discover and join public reeves. Use a trusted network. Stop routing or leave the reeve to end audio sharing.</p>
             <p>The Android visualizer requests audio permission to measure output levels. Optional notification access lets Reeved control active media sessions. Revoke these permissions in Android Settings. The room placement tool processes the selected photo on the host. Applying positions shares the estimated coordinates and channel assignments.</p>
             <p>This device stores preferences, a generated device ID, playlists and presets until you remove them or clear the app data. YouTube receives video or playlist requests and connection information, including your IP address, when the player or video metadata loads. Its embedded player may use cookies or similar storage. <a href="https://policies.google.com/privacy" data-policy="google">Google Privacy Policy</a>.</p>
           </details>
@@ -375,6 +376,7 @@
       </form>
     </dialog>
     <script src="coord.js"></script>
+    <script src="player-proxy.js"></script>
     <script src="video.js"></script>
     <script src="surround.js"></script>
     <script src="workspace.js"></script>

@@ -18,7 +18,7 @@ Before publishing, choose the original software license and distribution rights,
 | Preferences, device IDs, playlists and reeve presets | Device-local profile, with assignments and queues synchronized when requested | Test deletion and reset instructions against the final installer and APK |
 | Support correspondence | Publisher’s chosen support service | Add the actual address, provider, retention period and request process when selected |
 
-Answer the release form for the Android binary actually submitted. Windows-only capture, installer telemetry of the operating system, and Android behavior should not be conflated. The reviewed protocol writes authenticated plaintext audio and control frames. The “encrypted in transit” answer requires review of the data in scope. [Google Play Data safety definitions](https://support.google.com/googleplay/android-developer/answer/10787469)
+Answer the release form for the Android binary actually submitted. Windows-only capture, installer telemetry of the operating system, and Android behavior should not be conflated. The LAN protocol encrypts audio and control frames. UDP discovery remains visible to nearby devices. The “encrypted in transit” answer requires review of the data in scope. [Google Play Data safety definitions](https://support.google.com/googleplay/android-developer/answer/10787469)
 
 ## Reviewer instructions to accompany the test build
 

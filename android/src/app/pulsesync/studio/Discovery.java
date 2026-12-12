@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 
 final class Discovery implements Closeable {
     static final int PORT = 45816;
-    static final String QUERY = "PULSESYNC/2 FIND";
+    static final String QUERY = "REEVED/3 FIND";
     static final class Listing {
         String id, name, ip, access;
         int port;
@@ -41,7 +41,7 @@ final class Discovery implements Closeable {
                         continue;
                     }
                     String[] f = msg.split(" ");
-                    if (f.length != 5 || !f[0].equals("PULSESYNC/2") || !f[1].matches("[a-fA-F0-9]{32}")
+                    if (f.length != 5 || !f[0].equals("REEVED/3") || !f[1].matches("[a-fA-F0-9]{32}")
                         || f[1].equals(id)
                         || !(f[3].equals("private") || f[3].matches("[0-9a-fA-F]{32}")))
                         continue;
@@ -88,7 +88,7 @@ final class Discovery implements Closeable {
         server.setReuseAddress(true);
         server.bind(new InetSocketAddress(PORT));
         listen(server,
-            "PULSESYNC/2 " + id + " " + port + " " + access + " "
+            "REEVED/3 " + id + " " + port + " " + access + " "
                 + Base64.encodeToString(name.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
     }
     void stopHost() {

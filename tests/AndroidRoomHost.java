@@ -18,7 +18,15 @@ public class AndroidRoomHost {
             }
         })) {
             owner[0] = room;
-            Files.write(Paths.get(args[0]), Integer.toString(room.host()).getBytes());
+            java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
+            try (java.io.InputStream file = Files.newInputStream(Paths.get("host.p12"))) {
+                store.load(file, "interop".toCharArray());
+            }
+            javax.net.ssl.KeyManagerFactory keys = javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
+            keys.init(store, "interop".toCharArray());
+            javax.net.ssl.SSLContext tls = javax.net.ssl.SSLContext.getInstance("TLS");
+            tls.init(keys.getKeyManagers(), null, null);
+            Files.write(Paths.get(args[0]), Integer.toString(room.host(tls)).getBytes());
             if (!done.await(12, TimeUnit.SECONDS))
                 throw new AssertionError("Missing ready acknowledgment");
         }
