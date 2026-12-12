@@ -33,6 +33,9 @@
   let playhead = 0;
   let previousTarget = -1;
   const arrivals = new Map();
+  const laptopTexture = new Image();
+  laptopTexture.onload = schedule;
+  laptopTexture.src = "devices/laptop.webp";
   document.fonts.load('600 24px "Space Grotesk"').then(schedule, schedule);
   function schedule() {
     if (visible && !frame && !document.hidden)
@@ -102,7 +105,7 @@
     ctx.clearRect(0, 0, width, height);
     const yaw =
         mix(-0.27, 0.09, spread) + 0.085 * Math.sin(playhead * Math.PI * 2),
-      tilt = mix(0.24, 0.65, spread);
+      tilt = mix(0.31, 0.65, spread);
     const unit = Math.min(width / 7.9, height / 6.1) * mix(2.65, 1, spread);
     const camera = 13;
     const project = ([x, y, z]) => {
@@ -113,7 +116,7 @@
         (camera - depth * Math.cos(tilt) - y * Math.sin(tilt));
       return [
         width * 0.49 + side * k,
-        height * mix(0.68, 0.57, spread) +
+        height * mix(0.72, 0.59, spread) +
           (depth * Math.sin(tilt) - y * Math.cos(tilt)) * k,
       ];
     };
@@ -212,14 +215,14 @@
         phone = type === "phone";
       const active = p === selected;
       const width3D = {
-        host: 1.94,
+        host: 2.06,
         laptop: 1.21,
         tv: 1.66,
         desktop: 1.17,
         phone: 0.51,
       }[type];
       const w = width3D / 2,
-        h = phone ? 1.04 : width3D * 0.585;
+        h = phone ? 1.04 : width3D * (laptop ? 0.63 : 0.585);
       const stand = type === "desktop" ? 0.26 : type === "tv" ? 0.13 : 0.045;
       const angle = host
         ? -0.1 + 0.14 * spread
@@ -288,31 +291,97 @@
       }
       const hinge = laptop ? -0.39 * w : 0;
       if (laptop) {
-        slab(-w, w, 0.75 * w, hinge, 0.045, 0);
-        for (let row = 0; row < 5; row++)
-          for (let col = 0; col < 14; col++) {
-            const left = (-0.89 + col * 0.128) * w,
-              back = hinge + (0.065 + row * 0.119) * w;
-            face(
-              [
-                [left, 0.048, back],
-                [left + 0.11 * w, 0.048, back],
-                [left + 0.11 * w, 0.048, back + 0.095 * w],
-                [left, 0.048, back + 0.095 * w],
-              ],
-              "#22272c",
-            );
-          }
+        const lip = 0.75 * w;
+        const edgeFinish = ctx.createLinearGradient(
+          ...project(local(-w, 0, lip)),
+          ...project(local(w, 0, lip)),
+        );
+        for (const [stop, color] of [
+          [0, "#43474c"],
+          [0.015, "#dbdcd9"],
+          [0.03, "#9c9fa1"],
+          [0.52, "#75797d"],
+          [0.965, "#a0a4a6"],
+          [0.99, "#e7e7e5"],
+          [1, "#37383a"],
+        ]) {
+          edgeFinish.addColorStop(stop, color);
+        }
         face(
           [
-            [-0.32 * w, 0.048, 0.33 * w],
-            [0.32 * w, 0.048, 0.33 * w],
-            [0.32 * w, 0.048, 0.69 * w],
-            [-0.32 * w, 0.048, 0.69 * w],
+            [-w, 0.045, hinge],
+            [w, 0.045, hinge],
+            [w, 0.045, lip],
+            [-w, 0.045, lip],
           ],
-          "#a4acad",
-          "#848c8e",
+          metal,
         );
+        const side = angle + yaw > 0 ? -w : w;
+        face(
+          [
+            [side, 0.045, hinge],
+            [side, 0.045, lip],
+            [side, 0.012, lip],
+            [side, 0, hinge],
+          ],
+          "#73787d",
+        );
+        face(
+          [
+            [-w, 0.045, lip],
+            [w, 0.045, lip],
+            [w, 0.022, lip],
+            [w * 0.98, 0.006, lip],
+            [-w * 0.98, 0.006, lip],
+            [-w, 0.022, lip],
+          ],
+          edgeFinish,
+        );
+        face(
+          [
+            [-w * 0.17, 0.045, lip],
+            [w * 0.17, 0.045, lip],
+            [w * 0.15, 0.026, lip],
+            [-w * 0.15, 0.026, lip],
+          ],
+          "#5c6064",
+        );
+        // Map the studio-rendered keyboard deck onto the rotating base. Its source
+        // edges widen from 516 px at the hinge to 640 px at the front lip.
+        if (laptopTexture.naturalWidth) {
+          const rows = host ? 48 : 18;
+          for (let row = 0; row < rows; row++) {
+            const t = row / rows;
+            const sourceX = mix(67, 5, t);
+            const sourceWidth = 649 - 2 * sourceX;
+            const edge = (side, fraction) =>
+              project(local(side * w, 0.045, mix(hinge, 0.75 * w, fraction)));
+            const [ax, ay] = edge(-1, t),
+              [bx, by] = edge(1, t);
+            const [cx, cy] = edge(-1, (row + 1) / rows);
+            ctx.save();
+            ctx.transform(
+              (bx - ax) / sourceWidth,
+              (by - ay) / sourceWidth,
+              cx - ax,
+              cy - ay,
+              ax,
+              ay,
+            );
+            ctx.drawImage(
+              laptopTexture,
+              sourceX,
+              341 + 98 * t,
+              sourceWidth,
+              98 / rows,
+              0,
+              0,
+              sourceWidth,
+              1 + rows / Math.max(1, unit * w * 0.42),
+            );
+            ctx.restore();
+          }
+        }
       } else if (!phone) {
         slab(-w * 0.42, w * 0.42, 0.18, -0.13, 0.035, 0);
         slab(-0.06, 0.06, 0.02, -0.03, stand, 0.035);
@@ -321,7 +390,7 @@
       }
 
       // The display rotates about its hinge. Draw the glass, trim and side walls in perspective.
-      const lean = laptop ? 0.15 + 0.12 * spread : 0.07;
+      const lean = laptop ? 0.18 + 0.09 * spread : 0.07;
       const panel = (u, v, d = 0) =>
         local(u, stand + v * Math.cos(lean), hinge - v * Math.sin(lean) + d);
       const bevel = phone ? 0.052 : 0.026;
@@ -359,7 +428,29 @@
       glass.addColorStop(0.47, "#24212a");
       glass.addColorStop(0.82, active ? "#8d422b" : "#492a25");
       glass.addColorStop(1, "#17181b");
-      path(outline(0.02, 0), glass);
+      if (laptop) {
+        const inset = 0.017 * w;
+        const display = [
+          panel(-w + inset, 0.048 * w),
+          panel(w - inset, 0.048 * w),
+          panel(w - inset, h - 0.04 * w),
+          panel(-w + inset, h - 0.04 * w),
+        ];
+        const reflection = ctx.createLinearGradient(
+          ...project(display[3]),
+          ...project(display[1]),
+        );
+        reflection.addColorStop(0, "#282829");
+        reflection.addColorStop(0.34, "#101115");
+        reflection.addColorStop(0.8, "#140f10");
+        reflection.addColorStop(1, "#49251a");
+        path(display, reflection, "#070707");
+        const [lensX, lensY] = project(panel(0, h - 0.021 * w));
+        ctx.fillStyle = "#58616a";
+        ctx.beginPath();
+        ctx.arc(lensX, lensY, Math.max(0.6, unit * w * 0.006), 0, Math.PI * 2);
+        ctx.fill();
+      } else path(outline(0.02, 0), glass);
       const center = project(panel(0, h * 0.55));
       const right = project(panel(w, h * 0.55));
       const down = project(panel(0, 0));
