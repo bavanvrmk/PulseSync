@@ -100,6 +100,7 @@
       </section>
       <section class="dark" id="listen">
         <div class="sound-story">
+          <div id="watch"></div>
           <div class="sound-sticky wrap">
             <div class="sound-copy">
               <p class="kicker">SURROUND MODE</p>
@@ -109,6 +110,14 @@
                 <li>Assign each device a channel.</li>
                 <li>Tap a device to follow its signal.</li>
               </ol>
+            </div>
+            <div class="movie-copy">
+              <p class="kicker">YOUTUBE SYNC</p>
+              <h2>Buffer together.<br />Play together.</h2>
+              <p>
+                If one viewer buffers, everyone pauses on the same frame.
+                Playback resumes together when all devices are ready.
+              </p>
             </div>
             <div class="sound-stage">
               <canvas
@@ -120,9 +129,24 @@
                 role="img"
                 aria-label="Windows host routing audio to a six-channel surround layout. Front left selected."
               ></canvas>
+              <video
+                id="shared-film"
+                src="devices/flower.mp4"
+                muted
+                playsinline
+                loop
+                preload="metadata"
+                hidden
+              ></video>
+              <div class="sync-caption">
+                <span id="sync-state" role="status">Preview ready</span
+                ><time id="timecode">0:00</time>
+              </div>
             </div>
           </div>
         </div>
+      </section>
+      <section id="surround-captures">
         <div
           class="wrap captures"
           aria-label="Surround screenshots"
@@ -180,47 +204,7 @@
           </figure>
         </div>
       </section>
-      <section id="watch">
-        <div class="sync-story">
-          <div class="wrap watch">
-            <div class="sync-demo">
-              <video
-                id="shared-film"
-                src="devices/flower.mp4"
-                muted
-                playsinline
-                loop
-                preload="metadata"
-                hidden
-              ></video>
-              <div class="cinema" aria-hidden="true">
-                <div class="sync-laptop">
-                  <div class="lid">
-                    <canvas width="640" height="360"></canvas
-                    ><i class="hold"></i><span class="playline"></span>
-                  </div>
-                  <div class="keyboard-deck"></div>
-                </div>
-                <div class="sync-phone">
-                  <canvas width="640" height="360"></canvas
-                  ><i class="spinner"></i><span class="playline"></span>
-                </div>
-              </div>
-              <div class="sync-caption">
-                <span id="sync-state" role="status">Preview ready</span
-                ><time id="timecode">0:00</time>
-              </div>
-            </div>
-            <div class="copy">
-              <p class="kicker">YOUTUBE SYNC</p>
-              <h2>Buffer together.<br />Play together.</h2>
-              <p>
-                If one viewer buffers, everyone pauses on the same frame.
-                Playback resumes together when all devices are ready.
-              </p>
-            </div>
-          </div>
-        </div>
+      <section id="youtube-captures">
         <div
           class="wrap captures"
           aria-label="YouTube sync screenshots"
