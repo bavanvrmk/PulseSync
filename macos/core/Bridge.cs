@@ -143,8 +143,8 @@ sealed class Bridge
             try { events.Take()(); }
             catch (Exception e) { note = e.GetBaseException().Message; State(); }
         }
-        Leave();
-        discovery.Dispose();
+        // Closing a blocking UDP receive can wait for a packet on Darwin.
+        Task.Run(() => { Leave(); discovery.Dispose(); }).Wait(1500);
     }
     static void Main() => new Bridge().Run();
 }

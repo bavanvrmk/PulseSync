@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -euxo pipefail
 cd "$(dirname "$0")"
 arch=$(node -p 'process.arch')
 dist="../build/mac-$arch"
@@ -24,5 +24,5 @@ plutil -replace NSAppleEventsUsageDescription -string "Reeved sends play and pau
 plutil -replace NSLocalNetworkUsageDescription -string "Find nearby reeves and sync playback over your local network." "$plist"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
-"$contents/MacOS/Electron" --smoke
+python3 -c 'import subprocess,sys; subprocess.run([sys.argv[1],"--smoke"], timeout=70,check=True)' "$contents/MacOS/Electron"
 ditto -c -k --keepParent "$app" "$dist/Reeved-$arch.zip"

@@ -9,6 +9,10 @@ const origin = "https://app.pulsesync.studio";
 const player = "https://player.pulsesync.studio";
 const page = origin + "/index.html";
 const smoke = process.argv.includes("--smoke");
+if (smoke) {
+  process.on("uncaughtException", e => { console.error(e); process.exit(1); });
+  setTimeout(() => { console.error("Window timed out"); app.exit(1); }, 45000).unref();
+}
 if (smoke) app.setPath("userData", path.join(app.getPath("temp"), "ReevedSmoke-" + process.pid));
 const links = {
   youtube: "https://www.youtube.com/t/terms",
@@ -104,6 +108,7 @@ app.whenReady().then(async () => {
     webPreferences:{preload:path.join(__dirname,"preload.cjs"),sandbox:true,contextIsolation:true,
       nodeIntegration:false,backgroundThrottling:false,autoplayPolicy:"no-user-gesture-required"}});
   const wc = win.webContents;
+  if (smoke) wc.on("console-message", (_e, details) => console.log(details.message));
   wc.setWindowOpenHandler(() => ({action:"deny"}));
   wc.on("will-navigate", event => event.preventDefault());
   wc.on("did-start-navigation", (_e, details) => { if (details.isMainFrame) ready = false; });
@@ -112,7 +117,7 @@ app.whenReady().then(async () => {
   createInterface({input:child.stdout}).on("line",line => onCore(JSON.parse(line)));
   child.once("exit", () => { if (!win.isDestroyed()) app.exit(1); });
   poll = setInterval(refresh,3000);
-  win.on("closed", () => { clearInterval(poll); clearTimeout(transport); child.stdin.end(); app.quit(); });
+  win.on("closed", () => { clearInterval(poll); clearTimeout(transport); child.stdin.end(); child.kill(); app.quit(); });
   await win.loadURL(page);
   if (smoke) {
     for (let i=0; i<40; i++) {

@@ -14,7 +14,14 @@ function open() {
         if (predicate(m)) return m;
       }
     },
-    close() { p.stdin.end(); }
+    close() {
+      p.stdin.end();
+      const deadline = setTimeout(() => {
+        console.error("core shutdown timed out");
+        p.kill("SIGKILL");
+      }, 3500);
+      p.once("exit", () => clearTimeout(deadline));
+    }
   };
 }
 (async () => {
