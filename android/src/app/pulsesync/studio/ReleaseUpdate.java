@@ -12,8 +12,8 @@ import java.util.Arrays;
 import org.json.*;
 
 final class ReleaseUpdate {
-    private static final String API = "https://api.github.com/repos/bavanvrmk/PulseSync/releases/latest";
-    private static final String DOWNLOADS = "https://github.com/bavanvrmk/PulseSync/releases/download/";
+    private static final String API = "https://api.github.com/repositories/1486791061/releases/latest";
+    private static final String DOWNLOADS = "https://github.com/bavanvrmk/Reeved/releases/download/";
     private static final String APK = "Reeved-Android.apk";
     private final Main app;
     private boolean busy, store;

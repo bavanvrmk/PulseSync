@@ -15,8 +15,8 @@ namespace Reeved
 {
 sealed class ReleaseUpdate
 {
-    const string Api = "https://api.github.com/repos/bavanvrmk/PulseSync/releases/latest";
-    const string Downloads = "https://github.com/bavanvrmk/PulseSync/releases/download/";
+    const string Api = "https://api.github.com/repositories/1486791061/releases/latest";
+    const string Downloads = "https://github.com/bavanvrmk/Reeved/releases/download/";
     string asset, tag, digest, url;
     long size;
     bool busy;

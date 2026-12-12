@@ -2,7 +2,7 @@
 
 Reeved controls selected media players on Windows and Android over a local network. A reeve is a group of devices that share playback. Its YouTube tab can also keep a group watching the same video at the same position.
 
-Build Reeved from this branch using the instructions below. [Previous PulseSync releases](https://github.com/bavanvrmk/PulseSync/releases/latest).
+Build Reeved from this branch using the instructions below. [Previous PulseSync releases](https://github.com/bavanvrmk/Reeved/releases/latest).
 
 ## Install
 

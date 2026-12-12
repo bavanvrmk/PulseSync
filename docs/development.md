@@ -67,4 +67,4 @@ The 5.4 dev check paired the Windows executable with the installed APK on an And
 
 ## GitHub update assets
 
-Use a stable release tagged `vMAJOR.MINOR.PATCH` in `bavanvrmk/PulseSync`. Attach `Reeved.exe`, `Reeved-Setup.msi`, and `Reeved-Android.apk` for their respective installation types. The updater reads the size and SHA-256 digest from GitHub’s asset metadata. Keep the MSI upgrade code and Android signing identity. Bump the Windows assembly version, MSI version, Android version name and code, and About version together. Only the direct APK declares the package-install permission.
+Use a stable release tagged `vMAJOR.MINOR.PATCH` in `bavanvrmk/Reeved`. Attach `Reeved.exe`, `Reeved-Setup.msi`, and `Reeved-Android.apk` for their respective installation types. The updater reads the size and SHA-256 digest from GitHub’s asset metadata. Keep the MSI upgrade code and Android signing identity. Bump the Windows assembly version, MSI version, Android version name and code, and About version together. Only the direct APK declares the package-install permission.
