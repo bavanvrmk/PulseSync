@@ -1,40 +1,5 @@
 "use strict";
 
-const channels = [
-  ["FL", "Front left", 1, 1, -45],
-  ["C", "Center", 2, 1, 0],
-  ["FR", "Front right", 3, 1, 45],
-  ["LFE", "Subwoofer", 3, 2, 90],
-  ["SL", "Surround left", 1, 3, -135],
-  ["SR", "Surround right", 3, 3, 135],
-];
-const map = document.getElementById("map");
-const reading = document.getElementById("reading");
-for (const [code, name, col, row, angle] of channels) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.style.gridArea = row + " / " + col;
-  button.setAttribute("aria-label", name);
-  button.setAttribute("aria-pressed", String(code === "FL"));
-  button.textContent = code;
-  button.addEventListener("click", () => {
-    map
-      .querySelector('[aria-pressed="true"]')
-      .setAttribute("aria-pressed", "false");
-    button.setAttribute("aria-pressed", "true");
-    map.style.setProperty("--direction", angle + "deg");
-    reading.textContent = name;
-    document
-      .querySelector(".channel-indicator .current")
-      .classList.remove("current");
-    segment.classList.add("current");
-  });
-  const segment = document.createElement("i");
-  segment.classList.toggle("current", code === "FL");
-  document.querySelector(".channel-indicator").append(segment);
-  map.append(button);
-}
-
 const art = document.querySelector(".art");
 const pointerMotion = matchMedia(
   "(hover: hover) and (prefers-reduced-motion: no-preference)",
