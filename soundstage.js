@@ -13,11 +13,11 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const positions = [
     { code: "FL", name: "Front left", x: -2.65, z: -1.55 },
-    { code: "C", name: "Center", x: 0, z: -3.05 },
-    { code: "FR", name: "Front right", x: 2.65, z: -1.55 },
-    { code: "LFE", name: "Subwoofer", x: 3.05, z: -0.12 },
+    { code: "C", name: "Center", x: 0, z: -3.56 },
+    { code: "FR", name: "Front right", x: 2.39, z: -2.1 },
+    { code: "LFE", name: "Subwoofer", x: 2.89, z: 0.21 },
     { code: "SL", name: "Surround left", x: -2.48, z: 1.85 },
-    { code: "SR", name: "Surround right", x: 1.95, z: 1.95 },
+    { code: "SR", name: "Surround right", x: 1.64, z: 2.04 },
   ];
   let selected = positions[0],
     visible = false,
@@ -33,13 +33,10 @@
   let paused = false,
     clock = 0,
     lastFrame = 0;
-  const products = {};
-  for (const type of ["laptop", "phone", "tv", "desktop"]) {
-    const image = new Image();
-    image.onload = schedule;
-    image.src = "devices/" + type + ".webp";
-    products[type] = image;
-  }
+  let playhead = 0;
+  let previousTarget = -1;
+  const arrivals = new Map();
+  document.fonts.ready.then(schedule);
   const motionButton = document.querySelector(".motion-toggle");
   motionButton.addEventListener("click", () => {
     paused = !paused;
@@ -79,7 +76,8 @@
     frame = 0;
     if (!visible || !ctx) return;
     const moving = !paused && !reduced.matches;
-    if (moving) clock += Math.min(60, now - lastFrame);
+    const delta = Math.min(64, now - lastFrame);
+    if (moving) clock += delta;
     lastFrame = now;
     const box = room.getBoundingClientRect();
     const distance = box.height - sticky.offsetHeight;
@@ -88,9 +86,13 @@
     if (Math.abs(window.scrollY - selectionScroll) > 48) selectedAt = -Infinity;
     const manual = Number.isFinite(selectedAt);
     hitAreas.length = 0;
-    const spread = manual ? 1 : ease((progress - 0.08) / 0.5);
-    const stage =
-      manual && progress < 0.67 ? 2 : Math.min(2, Math.floor(progress * 3));
+    const target = manual ? 1 : progress;
+    const lag = Math.exp(-delta / 92);
+    if (moving) playhead = mix(target, playhead, lag);
+    else if (reduced.matches || previousTarget !== target) playhead = target;
+    previousTarget = target;
+    const spread = ease((playhead - 0.03) / 0.64);
+    const stage = Math.min(2, Math.floor(target * 3));
     steps.forEach((step, i) => step.classList.toggle("active", stage === i));
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -104,9 +106,10 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const yaw = mix(-0.3, 0.12, spread),
-      tilt = mix(0.26, 0.73, spread);
-    const unit = Math.min(width / 7.9, height / 5.3) * mix(2.5, 1, spread);
+    const yaw =
+        mix(-0.27, 0.09, spread) + 0.085 * Math.sin(playhead * Math.PI * 2),
+      tilt = mix(0.24, 0.65, spread);
+    const unit = Math.min(width / 7.9, height / 6.1) * mix(2.65, 1, spread);
     const camera = 13;
     const project = ([x, y, z]) => {
       const side = x * Math.cos(yaw) - z * Math.sin(yaw),
@@ -116,7 +119,7 @@
         (camera - depth * Math.cos(tilt) - y * Math.sin(tilt));
       return [
         width * 0.49 + side * k,
-        height * mix(0.62, 0.54, spread) +
+        height * mix(0.68, 0.57, spread) +
           (depth * Math.sin(tilt) - y * Math.cos(tilt)) * k,
       ];
     };
@@ -165,112 +168,282 @@
         null,
         "rgba(202,194,162,.19)",
       );
-    function drawProduct(type, x, z, scale) {
-      const image = products[type];
-      if (!image.naturalWidth) return;
-      const [cx, base] = project([x, 0, z]);
-      const w = unit * scale,
-        h = (w * image.naturalHeight) / image.naturalWidth;
-      ctx.drawImage(image, cx - w / 2, base - h, w, h);
-      return { cx, base, w, h };
-    }
-    function laptop() {
-      ellipse(0, 0, 0, 0.95, 0.42, "rgba(0,0,0,.22)");
-      const bounds = drawProduct("laptop", 0, 0, 2.08);
-      if (!bounds) return;
-      const { cx, base, w, h } = bounds;
-      ctx.fillStyle = orange;
-      for (let i = 0; i < 21; i++) {
-        const amplitude =
-          0.05 +
-          0.16 *
-            Math.abs(
-              Math.sin(i * 0.71 + clock * 0.003) *
-                Math.cos(i * 0.32 - clock * 0.002),
-            );
-        ctx.fillRect(
-          cx + (i - 10) * w * 0.023,
-          base - h * 0.65 - (amplitude * h) / 2,
-          w * 0.012,
-          h * amplitude,
-        );
+    // Each device has a local coordinate system anchored at its base.
+    const devices = [{ x: 0, z: 0, type: "host", reveal: 1, level: 1 }];
+    for (const [index, p] of positions.entries()) {
+      const reveal = ease((spread - index * 0.038) / 0.76);
+      if (!reveal) {
+        arrivals.delete(p);
+        continue;
       }
-      ctx.fillStyle = pale;
-      ctx.textAlign = "center";
-      ctx.font = "600 " + Math.max(7, w * 0.044) + "px Consolas,monospace";
-      ctx.fillText("REEVED SURROUND", cx, base - h * 0.42);
-    }
-    function receiver(p) {
+      const x = p.x * mix(0.48, 1, reveal),
+        z = p.z * mix(0.68, 1, reveal);
       const type = { C: "tv", LFE: "desktop", SR: "laptop" }[p.code] || "phone";
-      const scale = { tv: 1.62, desktop: 1.34, laptop: 1.38, phone: 0.51 }[
-        type
-      ];
       const active = p === selected;
+      if (reveal > 0.6 && !arrivals.has(p)) arrivals.set(p, clock);
+      if (reveal < 0.45) arrivals.delete(p);
+      const elapsed = arrivals.has(p) ? clock - arrivals.get(p) : 0;
+      const trip = 530 + index * 52;
+      const travel = reduced.matches ? 1 : clamp(elapsed / trip);
+      const level = reduced.matches ? 1 : ease((elapsed - trip) / 245);
+      devices.push({ x, z, p, type, reveal, level });
+      ctx.globalAlpha = reveal;
+      path(
+        [
+          [0, 0.02, 0],
+          [x * travel, 0.02, z * travel],
+        ],
+        null,
+        active ? orange : "#ba8460",
+        active ? 2 : 1,
+        false,
+      );
+      const phase =
+        travel < 1
+          ? travel
+          : !reduced.matches
+            ? ((elapsed - trip) / 1550) % 1
+            : 0.78;
+      const [sx, sy] = project([x * phase, 0.045, z * phase]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, active ? 3.8 : 2.7, 0, Math.PI * 2);
+      ctx.fillStyle = active ? "#ffbe87" : "#ffd4a7";
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function renderDevice({ x, z, p, type, reveal, level }) {
+      const host = type === "host",
+        laptop = host || type === "laptop",
+        phone = type === "phone";
+      const active = p === selected;
+      const width3D = {
+        host: 1.94,
+        laptop: 1.21,
+        tv: 1.66,
+        desktop: 1.17,
+        phone: 0.51,
+      }[type];
+      const w = width3D / 2,
+        h = phone ? 1.04 : width3D * 0.585;
+      const stand = type === "desktop" ? 0.26 : type === "tv" ? 0.13 : 0.045;
+      const angle = host
+        ? -0.1 + 0.14 * spread
+        : -x * 0.115 + (1 - reveal) * 1.23;
+      const scale = host ? 1 : 0.68 + 0.32 * reveal;
+      const lift = host ? 0 : (1 - reveal) * 0.75;
+      const local = (u, v, d) => [
+        x + scale * (u * Math.cos(angle) + d * Math.sin(angle)),
+        v * scale + lift,
+        z + scale * (d * Math.cos(angle) - u * Math.sin(angle)),
+      ];
+      const face = (points, color, stroke) =>
+        path(
+          points.map((v) => local(...v)),
+          color,
+          stroke,
+        );
+      const metal = ctx.createLinearGradient(
+        ...project(local(-w, 0, 0)),
+        ...project(local(w, 0, 0)),
+      );
+      metal.addColorStop(0, "#7e878d");
+      metal.addColorStop(0.32, "#e4e6e4");
+      metal.addColorStop(1, "#919a9e");
+      ctx.globalAlpha = reveal;
       ellipse(
-        p.x,
+        x,
         0,
-        p.z,
-        scale * 0.52,
-        0.27,
-        "rgba(0,0,0,.28)",
+        z,
+        w * 1.14,
+        laptop ? w * 0.72 : 0.24,
+        "#11140f99",
         active ? orange : null,
       );
-      const bounds = drawProduct(type, p.x, p.z, scale);
-      if (!bounds) return;
-      const { cx, base, w, h } = bounds;
-      hitAreas.push({
-        p,
-        cx,
-        cy: base - h / 2,
-        rx: Math.max(14, w / 2),
-        ry: Math.max(14, h / 2),
-      });
-      textAt(
-        p.code,
-        [p.x, -0.16, p.z + 0.18],
-        active ? orange : pale,
-        Math.max(10, Math.min(14, width * 0.023)),
-      );
-    }
-    if (spread > 0.005) {
-      for (const [index, p] of positions.entries()) {
-        const active = p === selected;
-        const amount = ease((spread - 0.06 * index) / 0.7);
-        path(
+
+      function slab(left, right, front, back, top, bottom) {
+        face(
           [
-            [0, 0.02, 0],
-            [p.x * amount, 0.02, p.z * amount],
+            [left, top, back],
+            [right, top, back],
+            [right, top, front],
+            [left, top, front],
           ],
-          null,
-          active ? orange : "#aa7956",
-          active ? 2 : 1,
-          false,
+          metal,
         );
-        const travel = moving ? (clock * 0.00049 + index * 0.15) % 1 : 0.78;
-        const [x, y] = project([
-          p.x * amount * travel,
-          0.045,
-          p.z * amount * travel,
-        ]);
+        face(
+          [
+            [left, top, front],
+            [right, top, front],
+            [right, bottom, front],
+            [left, bottom, front],
+          ],
+          "#666d72",
+          "#a8afad",
+        );
+        const side = angle + yaw > 0 ? left : right;
+        face(
+          [
+            [side, top, front],
+            [side, top, back],
+            [side, bottom, back],
+            [side, bottom, front],
+          ],
+          "#767d80",
+        );
+      }
+      const hinge = laptop ? -0.39 * w : 0;
+      if (laptop) {
+        slab(-w, w, 0.75 * w, hinge, 0.045, 0);
+        for (let row = 0; row < 5; row++)
+          for (let col = 0; col < 14; col++) {
+            const left = (-0.89 + col * 0.128) * w,
+              back = hinge + (0.065 + row * 0.119) * w;
+            face(
+              [
+                [left, 0.048, back],
+                [left + 0.11 * w, 0.048, back],
+                [left + 0.11 * w, 0.048, back + 0.095 * w],
+                [left, 0.048, back + 0.095 * w],
+              ],
+              "#22272c",
+            );
+          }
+        face(
+          [
+            [-0.32 * w, 0.048, 0.33 * w],
+            [0.32 * w, 0.048, 0.33 * w],
+            [0.32 * w, 0.048, 0.69 * w],
+            [-0.32 * w, 0.048, 0.69 * w],
+          ],
+          "#a4acad",
+          "#848c8e",
+        );
+      } else if (!phone) {
+        slab(-w * 0.42, w * 0.42, 0.18, -0.13, 0.035, 0);
+        slab(-0.06, 0.06, 0.02, -0.03, stand, 0.035);
+        if (type === "desktop")
+          slab(w + 0.04, w + 0.26, 0.17, -0.12, 0.39, 0.01);
+      }
+
+      // The display rotates about its hinge. Draw the glass, trim and side walls in perspective.
+      const lean = laptop ? 0.15 + 0.12 * spread : 0.07;
+      const panel = (u, v, d = 0) =>
+        local(u, stand + v * Math.cos(lean), hinge - v * Math.sin(lean) + d);
+      const bevel = phone ? 0.052 : 0.026;
+      function outline(inset, depth) {
+        const l = w - inset,
+          t = h - inset,
+          r = bevel;
+        return [
+          [-l + r, inset],
+          [l - r, inset],
+          [l, inset + r],
+          [l, t - r],
+          [l - r, t],
+          [-l + r, t],
+          [-l, t - r],
+          [-l, inset + r],
+        ].map(([u, v]) => panel(u, v, depth));
+      }
+      const front = outline(0, 0),
+        back = outline(0, -0.045);
+      path(back, "#50575b");
+      for (let i = 0; i < 8; i++) {
+        const j = (i + 1) % 8;
+        path(
+          [front[i], front[j], back[j], back[i]],
+          i === 4 ? "#d1d4d3" : "#899196",
+        );
+      }
+      path(front, "#101214", active ? orange : "#b9bfbc");
+      const glass = ctx.createLinearGradient(
+        ...project(panel(-w, h)),
+        ...project(panel(w, 0)),
+      );
+      glass.addColorStop(0, "#101522");
+      glass.addColorStop(0.47, "#24212a");
+      glass.addColorStop(0.82, active ? "#8d422b" : "#492a25");
+      glass.addColorStop(1, "#17181b");
+      path(outline(0.02, 0), glass);
+      const center = project(panel(0, h * 0.55));
+      const right = project(panel(w, h * 0.55));
+      const down = project(panel(0, 0));
+      const screenWidth =
+        2 * Math.hypot(right[0] - center[0], right[1] - center[1]);
+      ctx.save();
+      ctx.translate(...center);
+      ctx.rotate(Math.atan2(right[1] - center[1], right[0] - center[0]));
+      const screenHeight = Math.abs(down[1] - center[1]) / 0.55;
+      const count = host ? 25 : phone ? 7 : 13;
+      const spacing = (screenWidth * 0.74) / count;
+      ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(1, spacing * 0.59);
+      const showTitle = host && screenWidth > 108;
+      if (phone) {
+        ctx.fillStyle = "#080a0e";
         ctx.beginPath();
-        ctx.arc(x, y, active ? 3.6 : 2.6, 0, Math.PI * 2);
-        ctx.fillStyle = active ? "#ffbb88" : "#dfab77";
+        ctx.arc(
+          0,
+          -screenHeight * 0.38,
+          Math.max(1, screenWidth * 0.035),
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
-    }
-    const objects = [{ x: 0, z: 0, draw: laptop }];
-    if (spread > 0.005)
-      for (const p of positions)
-        objects.push({
-          ...p,
-          draw: () => {
-            ctx.globalAlpha = spread;
-            receiver(p);
-            ctx.globalAlpha = 1;
-          },
+      const mid = showTitle ? -screenHeight * 0.086 : 0;
+      for (let i = 0; i < count; i++) {
+        const energy = Math.abs(
+          Math.sin(i * 0.81 + clock * 0.004) *
+            Math.cos(i * 0.34 - clock * 0.0028),
+        );
+        const bar =
+          (0.018 + level * (0.028 + 0.124 * energy)) *
+          Math.min(screenHeight, screenWidth);
+        const u = (i - (count - 1) / 2) * spacing;
+        ctx.strokeStyle = i % 4 === 0 ? "#ffcb97" : "#ff8750";
+        ctx.beginPath();
+        ctx.moveTo(u, mid - bar);
+        ctx.lineTo(u, mid + bar);
+        ctx.stroke();
+      }
+      if (showTitle) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff3e5";
+        ctx.font = "700 " + screenWidth * 0.079 + "px BarlowCond, sans-serif";
+        const brand = "Reeved",
+          mode = " Surround";
+        const offset =
+          (ctx.measureText(brand).width - ctx.measureText(mode).width) / 2;
+        ctx.textAlign = "right";
+        ctx.fillText(brand, offset, screenHeight * 0.259);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#ffad80";
+        ctx.fillText(mode, offset, screenHeight * 0.259);
+      }
+      ctx.restore();
+      if (p) {
+        hitAreas.push({
+          p,
+          cx: center[0],
+          cy: center[1],
+          rx: Math.max(14, screenWidth / 2),
+          ry: Math.max(15, screenHeight * 0.62),
         });
+        textAt(
+          p.code,
+          type === "tv"
+            ? [x - 0.98, 0.43, z]
+            : [x, -0.16, z + (laptop ? 0.65 : 0.22)],
+          active ? orange : pale,
+          Math.max(10, Math.min(14, width * 0.023)),
+        );
+      }
+      ctx.globalAlpha = 1;
+    }
     const depth = (o) => o.x * Math.sin(yaw) + o.z * Math.cos(yaw);
-    objects.sort((a, b) => depth(a) - depth(b)).forEach((o) => o.draw());
+    devices.sort((a, b) => depth(a) - depth(b)).forEach(renderDevice);
     if (moving) schedule();
   }
   new IntersectionObserver(([entry]) => {
