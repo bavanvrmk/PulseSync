@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" UpgradeCode="02F70562-E5C8-4F61-B2B5-1ED28C5BB0C9" Name="PulseSync (dev)" Language="1033" Version="5.3.0" Manufacturer="PulseSync">
+  <Product Id="*" UpgradeCode="02F70562-E5C8-4F61-B2B5-1ED28C5BB0C9" Name="Reeved (dev)" Language="1033" Version="5.3.1" Manufacturer="Reeved">
     <Package InstallerVersion="500" InstallScope="perMachine" Compressed="yes" Platform="x64"/>
-    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer PulseSync is installed."/>
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer Reeved is installed."/>
     <MediaTemplate EmbedCab="yes"/>
     <Property Id="WINDOWSBUILD"><RegistrySearch Id="BuildNumber" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Win64="yes"/></Property>
-    <Condition Message="PulseSync requires 64-bit Windows 10 or later.">Installed OR (VersionNT64 AND WINDOWSBUILD &gt;= 10240)</Condition>
+    <Condition Message="Reeved requires 64-bit Windows 10 or later.">Installed OR (VersionNT64 AND WINDOWSBUILD &gt;= 10240)</Condition>
     <Directory Id="TARGETDIR" Name="SourceDir">
-      <Directory Id="ProgramFiles64Folder"><Directory Id="INSTALLDIR" Name="PulseSync">
+      <Directory Id="ProgramFiles64Folder"><Directory Id="INSTALLDIR" Name="Reeved">
         <Component Id="App" Guid="*" Win64="yes">
-          <File Id="Studio" Source="$(var.Payload)\PulseSync.exe" KeyPath="yes">
-            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="PulseSync" Advertise="yes" WorkingDirectory="INSTALLDIR"/>
+          <File Id="Studio" Source="$(var.Payload)\Reeved.exe" KeyPath="yes">
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Reeved" Advertise="yes" WorkingDirectory="INSTALLDIR"/>
           </File>
         </Component>
-        <Component Id="Endpoint" Guid="*" Win64="yes"><File Id="Helper" Source="$(var.Payload)\PulseSyncEndpoint.exe" KeyPath="yes"/></Component>
+        <Component Id="Endpoint" Guid="*" Win64="yes"><File Id="Helper" Source="$(var.Payload)\ReevedEndpoint.exe" KeyPath="yes"/></Component>
         <Component Id="Audio" Guid="*" Win64="yes"><File Source="$(var.Payload)\NAudio.dll" KeyPath="yes"/></Component>
         <Component Id="AudioLicense" Guid="*" Win64="yes"><File Source="$(var.Payload)\NAudio-LICENSE.txt" KeyPath="yes"/></Component>
         <Component Id="Driver" Guid="*" Win64="yes"><File Source="$(var.Payload)\VB-CABLE.zip" KeyPath="yes"/></Component>
         <Component Id="Startup" Guid="*" Win64="yes">
-          <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="PulseSyncSurround" Type="string" Value="&quot;[INSTALLDIR]PulseSyncEndpoint.exe&quot; watch" KeyPath="yes"/>
+          <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="ReevedSurround" Type="string" Value="&quot;[INSTALLDIR]ReevedEndpoint.exe&quot; watch" KeyPath="yes"/>
         </Component>
       </Directory></Directory>
       <Directory Id="ProgramMenuFolder"/>
     </Directory>
-    <Feature Id="PulseSync" Title="PulseSync Surround" Level="1">
+    <Feature Id="Reeved" Title="Reeved Surround" Level="1">
       <ComponentRef Id="App"/><ComponentRef Id="Endpoint"/><ComponentRef Id="Audio"/><ComponentRef Id="AudioLicense"/><ComponentRef Id="Driver"/><ComponentRef Id="Startup"/>
     </Feature>
     <UIRef Id="WixUI_Minimal"/>

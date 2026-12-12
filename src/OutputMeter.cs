@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace PulseSync
+namespace Reeved
 {
 // IAudioMeterInformation measures the render endpoint without recording audio.
 sealed class OutputMeter : IDisposable

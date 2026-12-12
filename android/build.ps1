@@ -1,4 +1,4 @@
-param([string]$Sdk=$env:ANDROID_HOME,[string]$Output="$PSScriptRoot/../PulseSync-Android.apk",
+param([string]$Sdk=$env:ANDROID_HOME,[string]$Output="$PSScriptRoot/../Reeved-Android.apk",
       [string]$SigningKeyStore,[string]$SigningAlias)
 $ErrorActionPreference='Stop'
 if(!$Sdk){$Sdk="$env:LOCALAPPDATA/Android/Sdk"}

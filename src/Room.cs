@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
-namespace PulseSync
+namespace Reeved
 {
 // The invite key authenticates a fresh connection and every ordered frame.
 sealed class Wire : IDisposable
@@ -409,7 +409,7 @@ sealed class Room : IDisposable
                                         if (!calibrated)
                                         {
                                             calibrated = true;
-                                            Status("Connected to session");
+                                            Status("Connected to reeve");
                                         }
                                     }
                                     else if (p[0] == "B" && VideoState != null)

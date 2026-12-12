@@ -170,7 +170,7 @@ class SharedPlayer {
           ? "Waiting for " + waiting + " device(s) to buffer."
           : mode === "run"
             ? "Playing on the shared timeline."
-            : "Video paused for the session.",
+            : "Video paused for the reeve.",
       );
     if (different) this.apply(false);
   }

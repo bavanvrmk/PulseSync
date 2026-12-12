@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Windows.Media.Control;
 using Session = Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 
-namespace PulseSync
+namespace Reeved
 {
 sealed class Source
 {

@@ -4,3 +4,6 @@ build/
 /PulseSync-Android.apk
 *.keystore
 *.jks
+
+/Reeved.exe
+/Reeved-Android.apk

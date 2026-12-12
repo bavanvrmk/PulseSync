@@ -106,7 +106,7 @@ class Placement {
       for(const [i,a] of rows.entries()) for(const b of rows.slice(i+1))
         text.push(a.id.slice(-4)+" ↔ "+b.id.slice(-4)+"   "+Math.hypot(a.x-b.x,a.y-b.y).toFixed(2)+" m");
       $("roomResults").textContent=text.join("\n");
-      hint.textContent=rows.length+" of "+roster.length+" room devices located. "+(rows.length?"Check estimates before applying.":"Use larger, unobstructed markers inside the rectangle.");
+      hint.textContent=rows.length+" of "+roster.length+" reeve devices located. "+(rows.length?"Check estimates before applying.":"Use larger, unobstructed markers inside the rectangle.");
       $("applyPlacement").disabled=rows.length===0;
     } catch(e){hint.textContent=e.message;}
   }

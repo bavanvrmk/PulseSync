@@ -7,7 +7,7 @@ using System.Threading;
 using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
-using PulseSync;
+using Reeved;
 
 static class EndpointSetup
 {
@@ -125,7 +125,7 @@ static class EndpointSetup
         {
             if (!first) return;
             bool selected = false;
-            while (File.Exists(Path.Combine(Folder, "PulseSync.exe")))
+            while (File.Exists(Path.Combine(Folder, "Reeved.exe")))
             {
                 try
                 {
@@ -148,7 +148,7 @@ static class EndpointSetup
                     {
                         Mutex active;
                         if (Mutex.TryOpenExisting(InstalledEndpoint.AppMutex, out active)) active.Dispose();
-                        else Process.Start(Path.Combine(Folder, "PulseSync.exe"));
+                        else Process.Start(Path.Combine(Folder, "Reeved.exe"));
                     }
                     selected = next;
                 }
@@ -172,7 +172,7 @@ static class EndpointSetup
         }
         catch (Exception err)
         {
-            string log = Path.Combine(Path.GetTempPath(), "PulseSync-EndpointSetup.log");
+            string log = Path.Combine(Path.GetTempPath(), "Reeved-EndpointSetup.log");
             try { File.AppendAllText(log, DateTime.UtcNow.ToString("u") + " " + err + Environment.NewLine); } catch (IOException) { }
             return 1;
         }

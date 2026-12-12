@@ -190,7 +190,7 @@ class Workspace {
     this.presets.push(this.capture(name));
     this.storePresets();
     $("presetName").value = "";
-    $("presetFeedback").textContent = "Room preset saved.";
+    $("presetFeedback").textContent = "Reeve preset saved.";
   }
   capture(name) {
     const devices = [this.deviceConfig(), ...this.members.values()];
@@ -208,7 +208,7 @@ class Workspace {
   }
   apply(p) {
     if (state.role === "joining") {
-      $("presetFeedback").textContent = "Wait for the session to connect.";
+      $("presetFeedback").textContent = "Wait for the reeve to connect.";
       return;
     }
     if (state.role === "local") {
@@ -225,7 +225,7 @@ class Workspace {
     $("presetFeedback").textContent =
       "Layout applied. Connect any inactive speakers in Surround." +
       (state.role === "host" && !!state.code !== p.private
-        ? " This session keeps its current access setting."
+        ? " This reeve keeps its current access setting."
         : "");
   }
   entry(title, detail) {
@@ -250,8 +250,8 @@ class Workspace {
     if (!this.presets.length)
       empty(
         rows,
-        "No saved rooms",
-        "Save a setup to reuse it in a future session.",
+        "No saved presets",
+        "Save a setup to reuse it in a future reeve.",
       );
     for (const p of this.presets) {
       const [r, actions] = this.entry(

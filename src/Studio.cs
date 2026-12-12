@@ -11,13 +11,13 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace PulseSync
+namespace Reeved
 {
 sealed class Studio
 {
     const string Origin = "https://app.pulsesync.studio";
     readonly Window win =
-        new Window { Title = "PulseSync", Width = 1080,
+        new Window { Title = "Reeved", Width = 1080,
                      Height = 820,        MinWidth = 520,
                      MinHeight = 530,     WindowStartupLocation = WindowStartupLocation.CenterScreen };
     readonly WebView2 view = new WebView2();
@@ -82,7 +82,7 @@ sealed class Studio
     SpeakerLink speaker;
     int speakerVersion, toneVersion, speakerChannel = -1;
     string speakerStatus = "Off", toneLabel = "";
-    string role = "local", label = "Local session", code = "", note = "",
+    string role = "local", label = "This device", code = "", note = "",
            scope = Guid.NewGuid().ToString();
     int count = 1, sequence;
     bool ready, refreshing, closed;
@@ -137,7 +137,7 @@ sealed class Studio
             }
             catch (Exception err)
             {
-                MessageBox.Show(err.GetBaseException().Message, "PulseSync could not open");
+                MessageBox.Show(err.GetBaseException().Message, "Reeved could not open");
                 win.Close();
             }
         };
@@ -229,7 +229,7 @@ sealed class Studio
         if (old != null)
             old.Dispose();
         role = "local";
-        label = "Local session";
+        label = "This device";
         code = "";
         scope = Guid.NewGuid().ToString();
         count = 1;
@@ -377,7 +377,7 @@ sealed class Studio
         if (systemOutput != null && (hostSink == endpointId || !endpoints.Any(x => x.id == hostSink)))
             throw new IOException("Choose a separate local speaker output first.");
         if (room == null || channel >= 6 || role == "joining")
-            throw new IOException("Join a Windows-hosted session first.");
+            throw new IOException("Join a Windows-hosted reeve first.");
         var current = room;
         int version = speakerVersion;
         if (systemOutput != null) hostSpeaker = new HostSpeaker(hostSink, err => Ui(() =>
@@ -480,7 +480,7 @@ sealed class Studio
             }
             catch (Exception err) { endpointError = err.GetBaseException().Message; }
             code = pin;
-            note = priv ? "Private session started" : "Public session started";
+            note = priv ? "Private reeve created" : "Public reeve created";
         }
         catch
         {
@@ -524,7 +524,7 @@ sealed class Studio
         case "join": {
             var target = discovery.List().FirstOrDefault(x => x.id == value);
             if (target == null)
-                throw new IOException("Session expired. Refresh and try again.");
+                throw new IOException("Reeve expired. Refresh and try again.");
             var key = target.access == "private" ? Discovery.PrivateKey(Convert.ToString(data["code"]))
                                                  : Discovery.ParseKey(target.access);
             var r = Bind(key);
@@ -619,7 +619,7 @@ sealed class Studio
             break;
         case "cinemaOpen": {
             if (cinema == null)
-                throw new IOException("Host a Windows session first.");
+                throw new IOException("Host a Windows reeve first.");
             var dialog = new Microsoft.Win32.OpenFileDialog {
                 Title = "Open media in VLC", CheckFileExists = true,
                 Filter = "Media " +

@@ -4,7 +4,7 @@ using System.IO;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace PulseSync
+namespace Reeved
 {
 sealed class RenderEndpoint
 {

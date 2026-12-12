@@ -4,20 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>PulseSync</title>
+    <title>Reeved</title>
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
     <a id="crumb" class="skip" href="#title">Skip to content</a>
-      <header class="session" aria-label="Current session">
+      <header class="session" aria-label="Current reeve">
 
         <div class="identity">
-          <strong id="label">Local session</strong>
+          <strong id="label">This device</strong>
           <p><span id="platform">This device</span> · <span id="roomSub">Local playback</span></p>
         </div>
         <span class="pill" id="members">1 device</span
-        ><button id="browse" hidden>Find sessions</button
-        ><button id="leave" hidden>Leave</button>
+        ><button id="browse" hidden>Find reeves</button
+        ><button id="leave" hidden>Leave reeve</button>
       </header>
       <nav aria-label="Main navigation">
         <small class="navgroup">Workspace</small
@@ -38,13 +38,13 @@
         ><button data-tab="sessions">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M3 4h12v9H3z M9 16h12V8h-3 M7 16v2h4" /></svg
-          >Sessions</button
+          >Reeves</button
         ><button data-tab="presets">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path
               d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"
             /></svg
-          >Room presets</button
+          >Reeve presets</button
         ><small class="navgroup">Application</small
         ><button data-tab="settings">
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -68,7 +68,7 @@
         <div>
           <h1 id="title" tabindex="-1">Playback</h1>
         </div>
-        <button id="hostBtn" class="primary">Host session</button>
+        <button id="hostBtn" class="primary">Create a reeve</button>
       </header>
       <section id="playback">
         <div class="hero">
@@ -88,7 +88,7 @@
             <output id="levelText" aria-live="off">Unavailable</output>
           </figure>
           <dl id="wave" class="readouts">
-            <div><dt>Room devices</dt><dd id="roomDevices">–</dd></div>
+            <div><dt>Reeve devices</dt><dd id="roomDevices">–</dd></div>
             <div><dt>Local sources</dt><dd id="localSources">–</dd></div>
           </dl>
         </div>
@@ -97,7 +97,7 @@
           <span id="selectedCount"></span>
         </div>
         <div id="sources" class="card"></div>
-        <p id="permissionReason" hidden>Android notification access lets PulseSync find active media sessions and send play or pause to the players you select.</p>
+        <p id="permissionReason" hidden>Android notification access lets Reeved find active media sessions and send play or pause to the players you select.</p>
         <button id="permission" hidden>Allow media access</button>
       </section>
       <section id="surround" hidden>
@@ -106,7 +106,7 @@
           <span id="spStatus" class="pill">Off</span>
         </div>
         <div class="card formcard">
-          <p id="spHint">Join a Windows-hosted room to connect a speaker.</p>
+          <p id="spHint">Join a Windows-hosted reeve to connect a speaker.</p>
           <label id="hostSinkRow" hidden>Local speaker output<select id="hostSink"></select></label>
           <label for="spChannel">This device plays</label>
           <div class="inputrow">
@@ -162,9 +162,9 @@
             <div class="inputrow"><button class="primary" id="captureOutput">Start routing</button>
               <button id="refreshOutputs">Refresh outputs</button></div>
             <p id="outputStatus" role="status"></p>
-            <p id="pickerHint" hidden>Select PulseSync Surround in Windows Sound to route to this room automatically.</p>
+            <p id="pickerHint" hidden>Select Reeved Surround in Windows Sound to route to this reeve automatically.</p>
             <details id="manualOutputSetup"><summary>Set up a dedicated output</summary>
-              <p>Use a spare virtual playback device. If needed, install VB-CABLE and restart Windows when prompted. In Sound, rename its playback endpoint to PulseSync Surround. Choose 5.1 if supported, then select that same output in Windows or in your media app.</p>
+              <p>Use a spare virtual playback device. If needed, install VB-CABLE and restart Windows when prompted. In Sound, rename its playback endpoint to Reeved Surround. Choose 5.1 if supported, then select that same output in Windows or in your media app.</p>
               <button id="soundSettings">Windows Sound</button>
               <button id="installCable">Install VB-CABLE</button>
               <button id="cableSetup">Vendor website</button>
@@ -198,7 +198,7 @@
       </section>
       <section id="sessions" hidden>
         <div class="sectionTitle">
-          <h2>Nearby sessions</h2>
+          <h2>Nearby reeves</h2>
           <button id="refresh">Refresh</button>
         </div>
         <div id="rooms" class="card"></div>
@@ -265,7 +265,7 @@
         <div id="playlistRows" class="card"></div>
       </section>
       <section id="presets" hidden>
-        <div class="sectionTitle"><h2>Saved rooms</h2></div>
+        <div class="sectionTitle"><h2>Saved reeve presets</h2></div>
         <form id="presetForm" class="card panel">
           <label for="presetName">Preset name</label>
           <div class="inputrow">
@@ -278,7 +278,7 @@
           </div>
           <p>
             Save speaker assignments, timing adjustments, the VLC buffer and the
-            room’s access setting. Save from the host to include connected
+            reeve’s access setting. Save from the host to include connected
             receivers.
           </p>
         </form>
@@ -308,7 +308,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="privateDefault">New session access</label
+            <label for="privateDefault">New reeve access</label
             ><select id="privateDefault">
               <option value="public">Public on this network</option>
               <option value="private">Require a private code</option>
@@ -326,30 +326,30 @@
               ><b></b><b></b><b></b><b></b><b></b
             ></i>
             <div>
-              <h2>PulseSync</h2>
+              <h2>Reeved</h2>
               <p>Network media and surround playback</p>
             </div>
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>5.2.1</dd>
+            <dd>5.3.1</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
             <dd>Windows x64 · system output or optional VLC 3 file player</dd>
             <dt>Receivers</dt>
             <dd>Windows and Android</dd>
-            <dt>Session discovery</dt>
+            <dt>Reeve discovery</dt>
             <dd>Local network · UDP 45816</dd>
           </dl>
           <p>
-            Room presets and preferences are saved on this device. YouTube
+            Reeve presets and preferences are saved on this device. YouTube
             playback requires an internet connection.
           </p>
           <details><summary>Privacy and data use</summary>
-            <p>Nearby devices can see a hosting computer’s name or Android model and its room access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
-            <p>A private code controls admission. Room traffic is authenticated and travels without encryption. Use a trusted network. Stop routing or leave the room to end audio sharing.</p>
-            <p>The Android visualizer requests audio permission to measure output levels. Optional notification access lets PulseSync control active media sessions. Revoke these permissions in Android Settings. The room placement tool processes the selected photo on the host. Applying positions shares the estimated coordinates and channel assignments.</p>
+            <p>Nearby devices can see a hosting computer’s name or Android model and its reeve access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
+            <p>A private code controls admission. Reeve traffic is authenticated and travels without encryption. Use a trusted network. Stop routing or leave the reeve to end audio sharing.</p>
+            <p>The Android visualizer requests audio permission to measure output levels. Optional notification access lets Reeved control active media sessions. Revoke these permissions in Android Settings. The room placement tool processes the selected photo on the host. Applying positions shares the estimated coordinates and channel assignments.</p>
             <p>This device stores preferences, a generated device ID, playlists and presets until you remove them or clear the app data. YouTube receives video or playlist requests and connection information, including your IP address, when the player or video metadata loads. Its embedded player may use cookies or similar storage. <a href="https://policies.google.com/privacy" data-policy="google">Google Privacy Policy</a>.</p>
           </details>
           <details><summary>Third-party software</summary>
@@ -366,11 +366,11 @@
         <label id="privacy"
           ><input id="private" type="checkbox" /> Require a private code</label
         ><label id="codeLabel" hidden
-          >Session code<input id="pin" autocomplete="off" spellcheck="false"
+          >Reeve code<input id="pin" autocomplete="off" spellcheck="false"
         /></label>
         <div class="actions">
           <button type="button" id="cancel">Cancel</button
-          ><button class="primary" id="confirm">Start session</button>
+          ><button class="primary" id="confirm">Create reeve</button>
         </div>
       </form>
     </dialog>

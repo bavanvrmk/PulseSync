@@ -6,7 +6,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 
-namespace PulseSync
+namespace Reeved
 {
 static class CableSetup
 {
@@ -28,7 +28,7 @@ static class CableSetup
     }
     public static async Task Run()
     {
-        string folder = Path.Combine(Path.GetTempPath(), "PulseSync-Cable-" + Guid.NewGuid().ToString("N"));
+        string folder = Path.Combine(Path.GetTempPath(), "Reeved-Cable-" + Guid.NewGuid().ToString("N"));
         try
         {
             string installer = await Prepare(folder);

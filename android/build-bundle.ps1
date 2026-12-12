@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$BundleTool,
     [string]$Sdk = $env:ANDROID_HOME,
-    [string]$Output = "$PSScriptRoot/build/PulseSync.aab",
+    [string]$Output = "$PSScriptRoot/build/Reeved.aab",
     [string]$SigningKeyStore,
     [string]$SigningAlias
 )

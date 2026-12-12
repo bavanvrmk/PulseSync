@@ -163,7 +163,7 @@ class SurroundOutput {
       ? s.capturing ? "Choose a separate local output if this PC also plays a speaker position." : "Connect each receiver to its speaker position."
       : state.role === "guest"
         ? "Choose the speaker position at this device, then connect."
-        : "Start a session on a Windows PC to route system audio. Other devices join it as speakers.";
+        : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
     $("spChannel").disabled = next >= 0;
     $("spConnect").disabled = !host && state.role !== "guest";

@@ -6,7 +6,7 @@ Both platforms can host or join. Each runs its own players and streams YouTube d
 | --- | --- | --- |
 | App shell | WPF and WebView2 in `src/Studio.cs` | Activity and Android WebView in `Main.java` |
 | System audio | Windows global media transport sessions in `Media.cs` | MediaSessionManager and MediaController with notification-listener access |
-| Nearby rooms | `Discovery.cs` | `Discovery.java` |
+| Nearby reeves | `Discovery.cs` | `Discovery.java` |
 | Authentication, clock and transport | `Room.cs` | `Room.java` |
 | Interface and video | Shared files in `ui/` | Same files packaged as APK assets |
 
@@ -14,9 +14,9 @@ The shells serve bundled content from a virtual HTTPS origin. The Windows shell 
 
 ## Discovery and access
 
-A scanner broadcasts a UDP query on port 45816 about every 2.5 seconds. Hosts reply with a session ID, display name, TCP port and access information. The scanner connects to the sender's address. A listing expires after approximately 8.5 seconds without a reply.
+A scanner broadcasts a UDP query on port 45816 about every 2.5 seconds. Hosts reply with a reeve ID, display name, TCP port and access information. The scanner connects to the sender's address. A listing expires after approximately 8.5 seconds without a reply.
 
-A public room advertises its key to reachable LAN participants. A private room advertises its name and private status. Both participants derive the private key locally from the code shown on the host. Hosting again creates a fresh key.
+A public reeve advertises its key to reachable LAN participants. A private reeve advertises its name and private status. Both participants derive the private key locally from the code shown on the host. Hosting again creates a fresh key.
 
 The TCP handshake exchanges fresh nonces. Each subsequent frame carries an HMAC-SHA256 tag covering the connection context, direction, sequence number and payload. This authenticates ordered messages. Payloads, including video IDs, remain visible to someone able to observe network traffic.
 
@@ -34,6 +34,6 @@ The shared coordinator lives in `ui/coord.js`. The adapter in `ui/video.js` tran
 2. Each viewer prepares that position and acknowledges the current generation. The host discards stale acknowledgments.
 3. Once every participating viewer is ready, the host schedules playback approximately 700 ms ahead.
 4. A sustained buffer event or large position discrepancy starts another preparation cycle. Elapsed time while waiting does not advance the shared position.
-5. Joining during playback prepares the group together. Leaving the tab removes that viewer from the readiness calculation. Closing the host ends the session.
+5. Joining during playback prepares the group together. Leaving the tab removes that viewer from the readiness calculation. Closing the host ends the reeve.
 
 The adapter uses player events and playback methods documented in the [YouTube IFrame Player API](https://developers.google.com/youtube/iframe_api_reference).

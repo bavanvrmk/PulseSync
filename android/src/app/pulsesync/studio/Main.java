@@ -57,7 +57,7 @@ public final class Main extends Activity {
     boolean ready, allowed, dead, foreground;
     Boolean requested;
     int members = 1, seq;
-    String scope = UUID.randomUUID().toString(), role = "local", name = "Local session", code = "",
+    String scope = UUID.randomUUID().toString(), role = "local", name = "This device", code = "",
            note = "";
     JSONArray sources = new JSONArray();
     static JSONObject obj(Object... fields) {
@@ -133,12 +133,12 @@ public final class Main extends Activity {
                     }
                 });
                 w.postWebMessage(
-                    new WebMessage("PulseSync", new WebMessagePort[] {ports[1]}), Uri.parse(ORIGIN));
+                    new WebMessage("Reeved", new WebMessagePort[] {ports[1]}), Uri.parse(ORIGIN));
             }
         });
         try {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-            wifi = wm.createMulticastLock("PulseSync discovery");
+            wifi = wm.createMulticastLock("Reeved discovery");
             wifi.acquire();
             discovery = new Discovery();
         } catch (Exception e) {
@@ -279,7 +279,7 @@ public final class Main extends Activity {
         if (old != null)
             sender.execute(old::close);
         role = "local";
-        name = "Local session";
+        name = "This device";
         scope = UUID.randomUUID().toString();
         requested = null;
         code = "";
@@ -405,7 +405,7 @@ public final class Main extends Activity {
                 break;
             case "copy":
                 ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
-                    .setPrimaryClip(ClipData.newPlainText("PulseSync session code", code));
+                    .setPrimaryClip(ClipData.newPlainText("Reeve code", code));
                 break;
             case "host": {
                 if (discovery == null)
@@ -421,7 +421,7 @@ public final class Main extends Activity {
                     role = "host";
                     code = pin;
                     keepConnected();
-                    note = priv ? "Private session started" : "Public session started";
+                    note = priv ? "Private reeve created" : "Public reeve created";
                 } catch (Exception ex) {
                     leave();
                     throw ex;
@@ -432,7 +432,7 @@ public final class Main extends Activity {
             case "join": {
                 Discovery.Listing l = discovery == null ? null : discovery.rooms.get(v);
                 if (l == null)
-                    throw new IOException("Session expired. Refresh and try again.");
+                    throw new IOException("Reeve expired. Refresh and try again.");
                 Room r = bind(l.access.equals("private") ? Room.privateKey(d.optString("code"))
                                                          : Room.unhex(l.access));
                 role = "joining";

@@ -5,11 +5,11 @@ using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 
-namespace PulseSync
+namespace Reeved
 {
 static class InstalledEndpoint
 {
-    public const string Name = "PulseSync Surround";
+    public const string Name = "Reeved Surround";
     public const string Key = @"SOFTWARE\PulseSync\Surround";
     public const string AppMutex = @"Local\PulseSync.Installed.Studio";
     public static string RegisteredId()

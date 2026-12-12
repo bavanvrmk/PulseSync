@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace PulseSync
+namespace Reeved
 {
 // Interleaved VLC samples use WG4 order. The public speaker order is FL, FR, C, LFE, SL, SR.
 sealed class SpeakerHub : IDisposable

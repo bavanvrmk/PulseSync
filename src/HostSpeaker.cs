@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace PulseSync
+namespace Reeved
 {
 // The host can also play one channel, pinned to an explicitly different endpoint.
 sealed class HostSpeaker : IWaveProvider, IDisposable

@@ -1,20 +1,20 @@
 # Windows surround output on dev
 
-Install **PulseSync-Setup.msi** on the Windows host. Setup includes the signed VB-Audio driver, names the primary playback output **PulseSync Surround**, and installs a listener for the Windows speaker picker. If Windows needs a restart to publish the device, the listener completes setup at sign-in.
+Install **Reeved-Setup.msi** on the Windows host. Setup includes the signed VB-Audio driver, names the primary playback output **Reeved Surround**, and installs a listener for the Windows speaker picker. If Windows needs a restart to publish the device, the listener completes setup at sign-in.
 
-Select **PulseSync Surround** in the Windows speaker picker. PulseSync opens if needed, uses your hosted room, or creates one with the access setting from Settings. Join that room on each receiver and connect its assigned speaker position. Switching the Windows default back to your speakers stops the automatic route and keeps the room open. Leaving or stopping manually holds until the next selection. A PC already acting as a guest keeps its receiver role. App-specific output overrides in Volume Mixer do not change the system picker selection.
+Select **Reeved Surround** in the Windows speaker picker. Reeved opens if needed, uses your hosted reeve, or creates one with the access setting from Settings. Join that reeve on each receiver and connect its assigned speaker position. Switching the Windows default back to your speakers stops the automatic route and keeps the reeve open. Leaving or stopping manually holds until the next selection. A PC already acting as a guest keeps its receiver role. App-specific output overrides in Volume Mixer do not change the system picker selection.
 
-Setup reuses the primary VB-CABLE playback endpoint when already installed. Uninstall restores its original label, or removes the driver if PulseSync installed it. VB-CABLE is donationware from VB-Audio. [Support VB-Audio and review licensing](https://vb-audio.com/Services/licensing.htm)
+Setup reuses the primary VB-CABLE playback endpoint when already installed. Uninstall restores its original label, or removes the driver if Reeved installed it. VB-CABLE is donationware from VB-Audio. [Support VB-Audio and review licensing](https://vb-audio.com/Services/licensing.htm)
 
 Build the installer with `./windows/build.ps1`.
 
 ### Portable executable and manual routing
 
-1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows room and open **Surround → Set up a dedicated output → Install VB-CABLE**. PulseSync downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)
-2. Open **Windows Sound** from the setup panel. On the Playback tab, open the virtual playback device’s Properties and change its name to **PulseSync Surround**. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels PulseSync receives.
-3. In **Surround → Windows sound output**, refresh outputs, select the same endpoint and choose **Start routing**. Select it as the Windows output or assign individual apps to it in the Windows volume mixer. Keep the host running. PulseSync remembers its endpoint ID the next time you host. **Stop routing** clears that preference.
+1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows reeve and open **Surround → Set up a dedicated output → Install VB-CABLE**. Reeved downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)
+2. Open **Windows Sound** from the setup panel. On the Playback tab, open the virtual playback device’s Properties and change its name to **Reeved Surround**. Use Configure to select 5.1 when offered. Windows’ shared-mode channel layout determines which channels Reeved receives.
+3. In **Surround → Windows sound output**, refresh outputs, select the same endpoint and choose **Start routing**. Select it as the Windows output or assign individual apps to it in the Windows volume mixer. Keep the host running. Reeved remembers its endpoint ID the next time you host. **Stop routing** clears that preference.
 4. Join from Windows or Android, choose each speaker position and connect. To play one position on the Windows host too, select a separate physical **Local speaker output** before connecting. Avoid mixer patches that route that physical output back into the virtual input. **Test speaker positions** temporarily interrupts the source and then resumes routing.
-5. Play audio in your app. A stereo endpoint uses the existing matrix mix. A 5.1 endpoint carries discrete channels. For 7.1, each side channel and its corresponding rear channel are averaged. Windows mixes applications to the selected endpoint layout before PulseSync receives the samples.
+5. Play audio in your app. A stereo endpoint uses the existing matrix mix. A 5.1 endpoint carries discrete channels. For 7.1, each side channel and its corresponding rear channel are averaged. Windows mixes applications to the selected endpoint layout before Reeved receives the samples.
 
 System output uses WASAPI shared-mode loopback with a 350 ms network scheduling target. External apps control their own video timing. Use their audio/video offset control if available, or the delayed file player below. Protected and exclusive-mode audio may be unavailable to loopback capture. If the endpoint disappears or its format changes, refresh the outputs and restart routing. [Microsoft loopback recording](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording)
 
@@ -22,11 +22,11 @@ System output uses WASAPI shared-mode loopback with a 350 ms network scheduling 
 
 Use one Windows x64 PC as the video host. Each participating Windows PC or Android device feeds one speaker position through its selected system audio output. The host can also supply a speaker. For discrete 5.1, use a file with a six-channel soundtrack and connect six speaker outputs.
 
-1. Install **64-bit VLC 3** in the standard Windows location, `Program Files\VideoLAN\VLC`, on the host. Install the current PulseSync release on every device. Receivers only need PulseSync.
-2. Connect the devices to the same LAN. In PulseSync, choose **Host session** on the Windows PC. Each receiver opens **Sessions** and joins that host. Private room codes work for surround playback.
+1. Install **64-bit VLC 3** in the standard Windows location, `Program Files\VideoLAN\VLC`, on the host. Install the current Reeved release on every device. Receivers only need Reeved.
+2. Connect the devices to the same LAN. In Reeved, choose **Create a reeve** on the Windows PC. Each receiver opens **Reeves** and joins that host. Private reeve codes work for surround playback.
 3. Open **Surround** on each receiver. Choose **Front left**, **Front right**, **Center**, **Subwoofer (LFE)**, **Surround left**, or **Surround right**, then choose **Connect speaker**. Repeat on the host if it should supply a channel. The host lists connected positions and the number of devices assigned to each.
 4. Choose **Test speaker positions**. The host sends a short tone to each position in the order listed above. A missing tone identifies an unassigned, muted or disconnected speaker. Assigning multiple devices to one position duplicates that channel.
-5. On the host choose a buffer, then **Open media file** and **Play**. The setting applies when opening the file. VLC decodes the media inside PulseSync. The picture opens in a separate window and supports double-click fullscreen. Pause, seek and stop from the Surround tab.
+5. On the host choose a buffer, then **Open media file** and **Play**. The setting applies when opening the file. VLC decodes the media inside Reeved. The picture opens in a separate window and supports double-click fullscreen. Pause, seek and stop from the Surround tab.
 
 ## Timing and calibration
 
@@ -40,9 +40,9 @@ For a flash-and-tone reference, open `tests/fixtures/surround-pulse.mkv`. During
 
 - A six-channel source uses discrete front-left, front-right, center, LFE, surround-left and surround-right content. For other multichannel layouts, VLC converts the decoded stream to six output channels.
 - With stereo, the front pair preserves left and right. Center uses their average, the subwoofer uses a low-pass mix, and surrounds use opposite-polarity difference signals. A mono source has silent difference channels.
-- The host sends timestamped 48 kHz, 16-bit mono PCM to each connected speaker over an authenticated TCP connection. Allow roughly 0.8 Mbit/s per speaker plus overhead. Receivers use the same host port and room key as session control.
-- The delayed video preview preserves decoder frame dimensions proportionally up to 1280 × 720. PulseSync bounds its frame queue to control memory use. The local media file is opened only on the host.
-- The delay applies to files opened in PulseSync's VLC host. Existing system-media controls and the YouTube tab retain their own playback behavior. Android can receive a surround channel while its connected session is in the background.
+- The host sends timestamped 48 kHz, 16-bit mono PCM to each connected speaker over an authenticated TCP connection. Allow roughly 0.8 Mbit/s per speaker plus overhead. Receivers use the same host port and reeve key as reeve control.
+- The delayed video preview preserves decoder frame dimensions proportionally up to 1280 × 720. Reeved bounds its frame queue to control memory use. The local media file is opened only on the host.
+- The delay applies to files opened in Reeved's VLC host. Existing system-media controls and the YouTube tab retain their own playback behavior. Android can receive a surround channel while its connected reeve is in the background.
 - If the late-block counter keeps rising, try a larger buffer when reopening the file, check the WLAN and reduce other traffic. After reconnecting, confirm that the receiver appears in the host's channel list.
 
 ## Integration test

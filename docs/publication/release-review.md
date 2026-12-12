@@ -1,5 +1,7 @@
 # Publication decision record
 
+The selected new name is **Reeved**. People create and join a **reeve**. Trademark clearance for Reeved remains open. The earlier PulseSync findings below are retained for the release record.
+
 Review date 12 December 2026. Intended publisher and proposed trademark applicant: Bavan Vijaya Raja M K, individual, India. Intended distribution: worldwide Windows downloads and Google Play. This is a preliminary product and marketplace review. No registry clearance opinion, trademark application, payment, store submission or grant of rights has been made.
 
 ## Name decision before spending on a launch

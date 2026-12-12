@@ -31,7 +31,7 @@ final class Room implements Closeable {
     }
     static byte[] unhex(String s) {
         if (!s.matches("[0-9a-fA-F]{32}"))
-            throw new IllegalArgumentException("Invalid session key");
+            throw new IllegalArgumentException("Invalid reeve key");
         byte[] b = new byte[16];
         for (int i = 0; i < 16; i++) b[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
         return b;
@@ -79,7 +79,7 @@ final class Room implements Closeable {
             if (!host)
                 send("1");
             if (!receive().equals("1"))
-                throw new IOException("Invalid session code");
+                throw new IOException("Invalid reeve code");
             if (host)
                 send("1");
         }
@@ -104,7 +104,7 @@ final class Room implements Closeable {
             in.readFully(data);
             in.readFully(sig);
             if (!MessageDigest.isEqual(sig, tag(data, ++received, !host)))
-                throw new IOException("Invalid session code");
+                throw new IOException("Invalid reeve code");
             int n = 0;
             while (n < 128 && data[n] != 0) n++;
             return new String(data, 0, n, StandardCharsets.US_ASCII);
@@ -250,7 +250,7 @@ final class Room implements Closeable {
                             offset = Long.parseLong(p[2]) - (now() + Long.parseLong(p[1])) / 2;
                             if (!calibrated) {
                                 calibrated = true;
-                                event.notice("Connected to session");
+                                event.notice("Connected to reeve");
                             }
                         } else if (p[0].equals("N"))
                             event.members(Integer.parseInt(p[1]));
@@ -262,7 +262,7 @@ final class Room implements Closeable {
                 }
             } catch (Exception ex) {
                 if (!stopped)
-                    event.notice("Disconnected · Check the session code and network.");
+                    event.notice("Disconnected · Check the reeve code and network.");
             } finally {
                 ping.shutdownNow();
                 upstream = null;

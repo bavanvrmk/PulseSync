@@ -1,18 +1,18 @@
 # Privacy policy — publication draft
 
-**Publisher:** Bavan Vijaya Raja M K, India. **Working product name:** PulseSync. Before publication, insert the approved product name, monitored public privacy contact and effective date. Publish on a publicly accessible HTTPS page. This document describes the reviewed dev build.
+**Publisher:** Bavan Vijaya Raja M K, India. **Product name:** Reeved. Before publication, insert a monitored public privacy contact and effective date. Publish on a publicly accessible HTTPS page. This document describes the reviewed dev build.
 
-## Playback and local rooms
+## Playback and local reeves
 
-PulseSync uses Windows or Android media-session information to show available players, display their playback state and send the play or pause command you choose. On Android you can grant notification access in system settings so the app can access active media sessions. You can continue using the room features without enabling this access.
+Reeved uses Windows or Android media session information to show available players, display their playback state and send the play or pause command you choose. On Android you can grant notification access in system settings so the app can access active media sessions. You can continue using the reeve features without enabling this access.
 
-When hosting, the app advertises the host name or device model, LAN session information and access mode to nearby devices. Public rooms allow nearby participants to join. A private room requires its code. Joined devices exchange timing and playback commands, a generated device identifier, platform, speaker assignment and timing adjustments. A shared YouTube queue includes its video identifiers. Room participants can see relevant shared session information.
+When hosting, the app advertises the host name or device model, LAN reeve information and access mode to nearby devices. Public reeves allow nearby participants to join. A private reeve requires its code. Joined devices exchange timing and playback commands, a generated device identifier, platform, speaker assignment and timing adjustments. A shared YouTube queue includes its video identifiers. Reeve participants can see relevant shared reeve information.
 
-When you route a Windows output or open a local file in the surround player, the host sends audio samples to the connected speakers. Any application playing through the selected output can be heard by those speakers. A room code controls who joins. The current room protocol authenticates messages and sends them without encryption. Use a network you trust. You can stop routing, switch the system output away when using automatic routing, disconnect a speaker or leave the room.
+When you route a Windows output or open a local file in the surround player, the host sends audio samples to the connected speakers. Any application playing through the selected output can be heard by those speakers. A reeve code controls who joins. The current reeve protocol authenticates messages and sends them without encryption. Use a network you trust. You can stop routing, switch the system output away when using automatic routing, disconnect a speaker or leave the reeve.
 
 ## Optional tools
 
-The Android output meter requests audio recording permission to measure playback levels on compatible devices. You can decline or revoke it in Android Settings. Background surround playback uses a connected-device foreground service. The Windows placement tool reads the room photo you select into memory to detect speaker markers. Applying its results shares device-relative coordinates and channel assignments with other room members. The original photo stays on the device. Your original image file remains in the location you chose.
+The Android output meter requests audio recording permission to measure playback levels on compatible devices. You can decline or revoke it in Android Settings. Background surround playback uses a connected-device foreground service. The Windows placement tool reads the room photo you select into memory to detect speaker markers. Applying its results shares device-relative coordinates and channel assignments with other reeve members. The original photo stays on the device. Your original image file remains in the location you chose.
 
 ## YouTube and other providers
 
@@ -20,9 +20,9 @@ The YouTube feature uses YouTube API Services and an embedded player. Video and 
 
 ## Storage and choices
 
-Preferences, playlists, room presets and a generated device identifier are stored in the app’s local browser profile. Windows also stores its remembered manual output selection in the local PulseSync application data directory. Installed output setup stores endpoint configuration in the Windows registry. Room audio processing uses memory. The reviewed app has no user account or publisher-operated audio storage service. A user operating another device may have their own software or recording capabilities.
+Preferences, playlists, reeve presets and a generated device identifier are stored in the app’s local browser profile. Windows also stores its remembered manual output selection in the local Reeved application data directory. Installed output setup stores endpoint configuration in the Windows registry. Reeve audio processing uses memory. The reviewed app has no user account or publisher-operated audio storage service. A user operating another device may have their own software or recording capabilities.
 
-Delete individual presets in Room Presets. Clear the app's storage in Android Settings to reset its local data. On Windows, close the app and remove its local PulseSync data directory if you want to reset the profile and preferences. This clears saved settings and playlists on that PC. Leaving a room ends sharing; copies saved on other users’ devices are managed there. Google manages data it receives under its own policy.
+Delete individual presets in Reeve Presets. Clear the app's storage in Android Settings to reset its local data. On Windows, close the app and remove its profile directory (%LOCALAPPDATA%\Reeved on new installs, %LOCALAPPDATA%\PulseSync on upgrades) if you want to reset the profile and preferences. This clears saved settings and playlists on that PC. Leaving a reeve ends sharing; copies saved on other users’ devices are managed there. Google manages data it receives under its own policy.
 
 ## Contact and requests
 

@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-namespace PulseSync
+namespace Reeved
 {
 static class Bootstrap
 {
@@ -17,8 +17,9 @@ static class Bootstrap
         try
         {
             var app = Assembly.GetExecutingAssembly();
-            Data = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PulseSync");
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var previousProfile = Path.Combine(local, "PulseSync");
+            Data = Directory.Exists(previousProfile) ? previousProfile : Path.Combine(local, "Reeved");
             Assets = Path.Combine(Data, "runtime", app.ManifestModule.ModuleVersionId.ToString());
             Directory.CreateDirectory(Assets);
             foreach (var file in app.GetManifestResourceNames())
@@ -48,7 +49,7 @@ static class Bootstrap
                            ? Assembly.LoadFrom(Path.Combine(Assets, name + ".dll"))
                            : null;
             };
-            if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PulseSyncEndpoint.exe")))
+            if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ReevedEndpoint.exe")))
             {
                 bool first;
                 using (var instance = new System.Threading.Mutex(true, InstalledEndpoint.AppMutex, out first))
@@ -60,7 +61,7 @@ static class Bootstrap
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.GetBaseException().Message, "PulseSync");
+            MessageBox.Show(e.GetBaseException().Message, "Reeved");
         }
     }
 }

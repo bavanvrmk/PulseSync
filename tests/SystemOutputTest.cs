@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using PulseSync;
+using Reeved;
 
 class EndpointTest
 {

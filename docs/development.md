@@ -8,20 +8,20 @@ Install a Windows 10 or 11 SDK with UnionMetadata and the system x64 .NET Framew
 
 ```powershell
 ./build.ps1
-./PulseSync.exe
+./Reeved.exe
 ```
 
-The first build downloads the pinned WebView2 SDK from NuGet. Later builds reuse the cache under `build/webview/`. The executable embeds the shared UI, WebView2 assemblies, x64 loader and accompanying notices. On first launch, it extracts those resources under `%LOCALAPPDATA%\PulseSync\runtime`. Browser data lives under `%LOCALAPPDATA%\PulseSync\browser`.
+The first build downloads the pinned WebView2 SDK from NuGet. Later builds reuse the cache under `build/webview/`. The executable embeds the shared UI, WebView2 assemblies, x64 loader and accompanying notices. On first launch, it extracts those resources under `%LOCALAPPDATA%\Reeved\runtime`. Existing installations reuse their PulseSync profile to preserve playlists, presets and preferences. Android retains its package ID and both platforms retain the WebView origin and LAN discovery identifier for compatibility. On new installations browser data lives under `%LOCALAPPDATA%\Reeved\browser`.
 
 To build alongside a running copy, use a separate output filename.
 
 ```powershell
-./build.ps1 -Output "$PWD/PulseSync-preview.exe"
+./build.ps1 -Output "$PWD/Reeved-preview.exe"
 ```
 
 ## Android APK
 
-Install JDK 17 with its bin directory on PATH. In Android SDK Manager, install SDK Platform 35 and Build Tools 35.0.0. Platform Tools supplies the optional adb command. The script checks ANDROID_HOME first and otherwise uses the standard SDK under the Windows local application data directory.
+Install JDK 17 with its bin directory on PATH. In Android SDK Manager, install SDK Platform 36 and Build Tools 36.0.0. Platform Tools supplies the optional adb command. The script checks ANDROID_HOME first and otherwise uses the standard SDK under the Windows local application data directory.
 
 ```powershell
 ./android/build.ps1
@@ -29,13 +29,13 @@ Install JDK 17 with its bin directory on PATH. In Android SDK Manager, install S
 ./android/build.ps1 -Sdk "D:/Android/Sdk"
 ```
 
-The script compiles Java, packages resources and the shared UI, creates the DEX payload, aligns the APK and verifies its signature. It targets API 35 with a minimum of API 26. The output is `PulseSync-Android.apk`.
+The script compiles Java, packages resources and the shared UI, creates the DEX payload, aligns the APK and verifies its signature. It targets API 35 with a minimum of API 26. The output is `Reeved-Android.apk`.
 
 To install on a USB-connected development device, replace SERIAL with the device ID returned by the first command.
 
 ```powershell
 adb devices
-adb -s SERIAL install -r PulseSync-Android.apk
+adb -s SERIAL install -r Reeved-Android.apk
 ```
 
 The supplied build uses the local Android development keystore. Keep signing keys outside the repository. Android accepts in-place updates when the package name and certificate match and the version is compatible. Store distribution requires a separately managed release-signing process.
@@ -56,5 +56,5 @@ For a device check, host from each platform in turn. Try public joining, an inco
 Build both artifacts from the release commit. Run both test commands and verify the APK signature. Publish the executable and APK as release assets. Source control excludes compiled binaries, caches and signing keys. Compare local SHA-256 values with the published checksums.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 PulseSync.exe,PulseSync-Android.apk
+Get-FileHash -Algorithm SHA256 Reeved.exe,Reeved-Android.apk
 ```

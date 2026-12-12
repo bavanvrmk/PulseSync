@@ -9,7 +9,7 @@ public final class SessionService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(
-            new NotificationChannel(CHANNEL, "Active sessions", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel(CHANNEL, "Active reeves", NotificationManager.IMPORTANCE_LOW));
         Intent open = new Intent(this, Main.class)
                           .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent returnToRoom = PendingIntent.getActivity(
@@ -18,7 +18,7 @@ public final class SessionService extends Service {
         Notification notification =
             new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("PulseSync session")
+                .setContentTitle("Reeve active")
                 .setContentText(label == null ? "Connected on your local network" : label)
                 .setContentIntent(returnToRoom)
                 .setOnlyAlertOnce(true)

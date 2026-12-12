@@ -76,7 +76,7 @@ if (window.chrome?.webview)
   window.chrome.webview.addEventListener("message", (e) => receive(e.data));
 window.addEventListener("message", (e) => {
   if (e.source !== window && e.source !== null) return;
-  if (e.data !== "PulseSync" || !e.ports[0] || port) return;
+  if (e.data !== "Reeved" || !e.ports[0] || port) return;
   port = e.ports[0];
   port.onmessage = (m) => receive(JSON.parse(m.data));
   while (queue.length) port.postMessage(queue.shift());
@@ -107,11 +107,11 @@ function tabs(name) {
   $("title").textContent = {
     playback: "Playback",
     youtube: "YouTube sync",
-    sessions: "Sessions",
+    sessions: "Reeves",
     surround: "Surround",
-    presets: "Room presets",
+    presets: "Reeve presets",
     settings: "Settings",
-    about: "About PulseSync",
+    about: "About Reeved",
   }[name];
   $("morePages").classList.toggle("active", ["presets","settings","about"].includes(name));
   positionDock();
@@ -160,7 +160,7 @@ function render() {
   $("browse").hidden = state.role !== "local" || tab === "sessions";
   $("browse").textContent = state.rooms.length
     ? state.rooms.length + " nearby"
-    : "Find sessions";
+    : "Find reeves";
   $("platform").textContent = state.platform;
   $("label").textContent = state.label;
   $("members").textContent =
@@ -178,7 +178,7 @@ function render() {
   $("hostBtn").hidden =
     state.role !== "local" && !(state.role === "host" && state.code);
   $("hostBtn").textContent =
-    state.role === "host" ? "Copy code" : "Host session";
+    state.role === "host" ? "Copy code" : "Create a reeve";
   $("leave").hidden = state.role === "local";
   $("notice").textContent = state.note;
   $("permission").hidden = state.permission;
@@ -196,7 +196,7 @@ function render() {
     ? (state.sources.length ? "Enable Sync beside a source below."
       : state.permission ? "Start playback in a player with system media controls." : "Allow media access to get started.")
     : state.role === "local" ? "Control selected sources on this device."
-    : "Control selected sources across the room.";
+    : "Control selected sources across the reeve.";
   $("toggle").textContent = state.playing ? "Pause all" : "Play all";
   const toggle = $("toggle");
   const wasPlaying = toggle.classList.contains("playing");
@@ -213,12 +213,12 @@ function render() {
     if (!state.rooms.length)
       empty(
         list,
-        "No nearby sessions yet",
-        "Host a session on a device connected to the same Wi-Fi. This list updates automatically.",
+        "No nearby reeves yet",
+        "Create a reeve on a device connected to the same Wi-Fi. This list updates automatically.",
       );
     for (const r of state.rooms) {
-      const join = element("button", "", "Join");
-      join.setAttribute("aria-label", "Join " + r.name);
+      const join = element("button", "", "Join reeve");
+      join.setAttribute("aria-label", "Join reeve: " + r.name);
       join.disabled = state.role !== "local";
       join.onclick = () => {
         if (r.locked) promptDialog(r);
@@ -230,7 +230,7 @@ function render() {
           ? "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"
           : "M2 8Q12 -1 22 8 M5 12Q12 6 19 12 M8 16Q12 12 16 16 M12 20v-1",
         r.name,
-        r.locked ? "Private · code required" : "Public session",
+        r.locked ? "Private · code required" : "Public reeve",
         join,
       );
     }
@@ -247,7 +247,7 @@ function render() {
         state.permission ? "Waiting for media" : "Media access needed",
         state.permission
           ? "Detected players appear here. Use Sync to include one in group playback."
-          : "Allow notification access for PulseSync to find and control active media sessions.",
+          : "Allow notification access for Reeved to find and control active media sessions.",
       );
     for (const s of state.sources) {
       const label = element("label"),
@@ -266,16 +266,16 @@ function render() {
 }
 function promptDialog(room) {
   dialogAction = room;
-  $("dialogTitle").textContent = room ? "Join " + room.name : "Host a session";
+  $("dialogTitle").textContent = room ? "Join " + room.name : "Create a reeve";
   $("dialogHint").textContent = room
     ? "Enter the code shown on the host device."
-    : "Devices on your local network will find this session automatically.";
+    : "Devices on your local network will find this reeve automatically.";
   $("privacy").hidden = !!room;
   $("codeLabel").hidden = !room;
   $("private").checked = workspace.settings.private;
   $("pin").value = "";
   $("pin").required = !!room;
-  $("confirm").textContent = room ? "Join session" : "Start session";
+  $("confirm").textContent = room ? "Join reeve" : "Create reeve";
   $("modal").showModal();
 }
 $("dialogForm").onsubmit = (e) => {

@@ -1,9 +1,9 @@
-param([string]$Output = "$PSScriptRoot/PulseSync.exe")
+param([string]$Output = "$PSScriptRoot/Reeved.exe")
 $ErrorActionPreference = 'Stop'
 $fx = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319'
 $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/UnionMetadata'
 $metadata = Get-ChildItem -LiteralPath $kits -Directory | Where-Object Name -match '^10\.' | Sort-Object { [version]$_.Name } -Descending | ForEach-Object { Join-Path $_.FullName Windows.winmd } | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (!$metadata) { throw 'Install the Windows 10 or 11 SDK to build PulseSync.' }
+if (!$metadata) { throw 'Install the Windows 10 or 11 SDK to build Reeved.' }
 $version='1.0.4370.26'
 $sdk="$PSScriptRoot/build/webview/sdk"
 if(!(Test-Path "$sdk/lib/net462/Microsoft.Web.WebView2.Wpf.dll")){
@@ -25,5 +25,5 @@ $refs = $refs | ForEach-Object { "/r:$_" }
 $files = Get-ChildItem "$PSScriptRoot/src/*.cs" | ForEach-Object FullName
 $resources=@(Get-ChildItem "$PSScriptRoot/ui" -File) + $managed + @(Get-Item "$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt")
 $embed=$resources | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-& "$fx/csc.exe" /nologo "/win32icon:$PSScriptRoot/src/PulseSync.ico" /target:winexe /platform:x64 /optimize+ "/out:$Output" @refs @embed @files
+& "$fx/csc.exe" /nologo "/win32icon:$PSScriptRoot/src/Reeved.ico" /target:winexe /platform:x64 /optimize+ "/out:$Output" @refs @embed @files
 if ($LASTEXITCODE) { throw 'Compilation failed.' }

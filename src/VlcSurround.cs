@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace PulseSync
+namespace Reeved
 {
 // VLC supplies decoded PCM with its output PTS and invokes Display at the matching video presentation
 // time.
@@ -305,7 +305,7 @@ sealed class VlcSurround : IDisposable
             {
                 image = new Image { Stretch = Stretch.Uniform, Source = bitmap };
                 fullscreen = false;
-                screen = new Window { Title = "PulseSync · " + FileName,
+                screen = new Window { Title = "Reeved · " + FileName,
                                       Width = 800,
                                       Height = 480,
                                       Background = Brushes.Black,
