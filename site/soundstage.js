@@ -5,6 +5,13 @@
   const canvas = document.getElementById("room-scene");
   const ctx = canvas.getContext("2d");
   const sticky = document.querySelector(".sound-sticky");
+  const preview = createFilmPreview();
+  let movieMode = false,
+    playing = false;
+  function stopMovie() {
+    if (playing) preview.stop();
+    playing = false;
+  }
   const hitAreas = [];
   let selectionScroll = 0;
   const steps = [...document.querySelectorAll(".route-steps li")];
@@ -69,7 +76,7 @@
       ArrowLeft: -1,
       ArrowUp: -1,
     }[event.key];
-    if (!direction) return;
+    if (movieMode || !direction) return;
     event.preventDefault();
     selectDevice(
       positions[
@@ -81,7 +88,7 @@
 
   function draw(now) {
     frame = 0;
-    if (!visible || !ctx) return;
+    if (!visible || document.hidden || !ctx) return;
     const moving = !reduced.matches;
     const delta = Math.min(64, now - lastFrame);
     if (moving) clock += delta;
@@ -89,17 +96,58 @@
     const box = room.getBoundingClientRect();
     const distance = box.height - sticky.offsetHeight;
     const progress =
-      reduced.matches || distance < 1 ? 1 : clamp(-box.top / distance);
+      reduced.matches || distance < 1 ? 0.33 : clamp(-box.top / distance);
     if (Math.abs(window.scrollY - selectionScroll) > 48) selectedAt = -Infinity;
     const manual = Number.isFinite(selectedAt);
     hitAreas.length = 0;
-    const target = manual ? 1 : progress;
+    const target = manual ? 0.33 : progress;
     const lag = Math.exp(-delta / 92);
-    if (moving) playhead = mix(target, playhead, lag);
+    if (moving && previousTarget >= 0) playhead = mix(target, playhead, lag);
     else if (reduced.matches || previousTarget !== target) playhead = target;
     previousTarget = target;
-    const spread = ease((playhead - 0.03) / 0.64);
-    const stage = Math.min(2, Math.floor(target * 3));
+    // One reversible camera track. Keep the host and front-right receiver
+    // in world space while the room clears and the camera moves closer.
+    const surround = clamp(playhead / 0.34);
+    const spread = ease((surround - 0.03) / 0.64);
+    const turn = ease((playhead - 0.36) / 0.28);
+    const fade = 1 - ease(turn / 0.42);
+    const progressFilm = clamp((playhead - 0.64) / 0.36);
+    const movieAlpha = ease((turn - 0.72) / 0.28);
+    const light = ease((turn - 0.22) / 0.62);
+    const focus = ease((turn - 0.14) / 0.35) * (1 - ease((turn - 0.49) / 0.36));
+    sticky.style.setProperty("--focus", focus.toFixed(3));
+    room.style.backgroundColor =
+      "rgb(" +
+      [32 + 214 * light, 35 + 207 * light, 31 + 202 * light]
+        .map(Math.round)
+        .join(",") +
+      ")";
+    sticky.style.setProperty("--outgoing", fade.toFixed(3));
+    sticky.style.setProperty(
+      "--incoming",
+      ease((turn - 0.57) / 0.43).toFixed(3),
+    );
+    if (movieMode !== turn > 0.01) {
+      movieMode = !movieMode;
+      canvas.tabIndex = movieMode ? -1 : 0;
+      canvas.style.cursor = "default";
+      canvas.setAttribute(
+        "aria-label",
+        movieMode
+          ? "Laptop and phone showing the same video frame."
+          : "Windows host routing audio. " + selected.name + " selected.",
+      );
+      if (movieMode) canvas.removeAttribute("aria-description");
+      else
+        canvas.setAttribute(
+          "aria-description",
+          "Use the arrow keys to highlight a device.",
+        );
+    }
+    if (turn < 0.6) stopMovie();
+    else playing = true;
+    const film = playing ? preview.update(progressFilm, delta) : null;
+    const stage = Math.min(2, Math.floor(surround * 3));
     steps.forEach((step, i) => step.classList.toggle("active", stage === i));
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -113,10 +161,17 @@
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const yaw =
-        mix(-0.27, 0.09, spread) + 0.085 * Math.sin(playhead * Math.PI * 2),
-      tilt = mix(0.31, 0.65, spread);
-    const unit = Math.min(width / 7.9, height / 6.1) * mix(2.65, 1, spread);
+    const yaw = mix(
+        mix(-0.27, 0.09, spread) + 0.085 * Math.sin(surround * Math.PI * 2),
+        mix(0.12, -0.08, ease(progressFilm)),
+        turn,
+      ),
+      tilt = mix(mix(0.31, 0.65, spread), 0.27, turn);
+    const unit = mix(
+      Math.min(width / 7.9, height / 6.1) * mix(2.65, 1, spread),
+      Math.min(width / 3.08, height / 2.12),
+      ease((turn - 0.18) / 0.82),
+    );
     const camera = 13;
     const project = ([x, y, z]) => {
       const side = x * Math.cos(yaw) - z * Math.sin(yaw),
@@ -126,7 +181,7 @@
         (camera - depth * Math.cos(tilt) - y * Math.sin(tilt));
       return [
         width * 0.49 + side * k,
-        height * mix(0.72, 0.59, spread) +
+        height * mix(mix(0.72, 0.59, spread), 0.73, turn) +
           (depth * Math.sin(tilt) - y * Math.cos(tilt)) * k,
       ];
     };
@@ -165,26 +220,41 @@
     }
     const orange = "#ff804c",
       pale = "#f1ecda";
-    for (const radius of [1.25, 2.1, 3.28, 3.48])
-      ellipse(
-        0,
-        -0.02,
-        0,
-        radius,
-        radius * 0.78,
-        null,
-        "rgba(202,194,162,.19)",
-      );
+    ctx.globalAlpha = fade;
+    if (fade)
+      for (const radius of [1.25, 2.1, 3.28, 3.48])
+        ellipse(
+          0,
+          -0.02,
+          0,
+          radius,
+          radius * 0.78,
+          null,
+          "rgba(202,194,162,.19)",
+        );
     // Each device has a local coordinate system anchored at its base.
-    const devices = [{ x: 0, z: 0, type: "host", reveal: 1, level: 1 }];
+    ctx.globalAlpha = 1;
+    const devices = [
+      { x: -0.16 * turn, z: 0, type: "host", reveal: 1, level: 1 },
+    ];
     for (const [index, p] of positions.entries()) {
       const reveal = ease((spread - index * 0.038) / 0.76);
       if (!reveal) {
         arrivals.delete(p);
         continue;
       }
-      const x = p.x * mix(0.48, 1, reveal),
-        z = p.z * mix(0.68, 1, reveal);
+      const paired = p.code === "FR";
+      if (!paired && !fade) continue;
+      const x = mix(
+          p.x * mix(0.48, 1, reveal),
+          0.65,
+          paired ? ease((turn - 0.16) / 0.84) : 0,
+        ),
+        z = mix(
+          p.z * mix(0.68, 1, reveal),
+          1.02,
+          paired ? ease(turn / 0.82) : 0,
+        );
       const type = { C: "tv", LFE: "desktop", SR: "laptop" }[p.code] || "phone";
       const active = p === selected;
       if (reveal > 0.6 && !arrivals.has(p)) arrivals.set(p, clock);
@@ -194,7 +264,8 @@
       const travel = reduced.matches ? 1 : clamp(elapsed / trip);
       const level = reduced.matches ? 1 : ease((elapsed - trip) / 245);
       devices.push({ x, z, p, type, reveal, level });
-      ctx.globalAlpha = reveal;
+      if (!fade) continue;
+      ctx.globalAlpha = reveal * fade;
       path(
         [
           [0, 0.02, 0],
@@ -223,7 +294,9 @@
       const host = type === "host",
         laptop = host || type === "laptop",
         phone = type === "phone";
-      const active = p === selected;
+      const paired = p?.code === "FR";
+      const active = p === selected && !movieMode;
+      const roll = paired ? (Math.PI / 2) * ease((turn - 0.16) / 0.78) : 0;
       const width3D = {
         host: 2.06,
         laptop: 1.21,
@@ -238,7 +311,7 @@
         ? -0.1 + 0.14 * spread
         : -x * 0.115 + (1 - reveal) * 1.23;
       const scale = host ? 1 : 0.68 + 0.32 * reveal;
-      const lift = host ? 0 : (1 - reveal) * 0.75;
+      const lift = host ? 0 : (1 - reveal) * 0.75 - 0.27 * (1 - Math.cos(roll));
       const local = (u, v, d) => [
         x + scale * (u * Math.cos(angle) + d * Math.sin(angle)),
         v * scale + lift,
@@ -257,16 +330,22 @@
       metal.addColorStop(0, "#7e878d");
       metal.addColorStop(0.32, "#e4e6e4");
       metal.addColorStop(1, "#919a9e");
-      ctx.globalAlpha = reveal;
-      ellipse(
-        x,
-        0,
-        z,
-        w * 1.14,
-        laptop ? w * 0.72 : 0.24,
-        "#11140f99",
-        active ? orange : null,
+      ctx.globalAlpha = reveal * (host || paired ? 1 : fade);
+      const [sx, sy] = project([x, 0, z]);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(
+        unit * w * (1.42 + Math.sin(roll)),
+        unit * (laptop ? w : 0.38) * Math.sin(tilt),
       );
+      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      shadow.addColorStop(0, "#11140f91");
+      shadow.addColorStop(1, "#11140f00");
+      ctx.fillStyle = shadow;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+      if (active)
+        ellipse(x, 0, z, w * 1.14, laptop ? w * 0.72 : 0.24, null, orange);
 
       function slab(left, right, front, back, top, bottom) {
         face(
@@ -450,8 +529,15 @@
 
       // The display rotates about its hinge. Draw the glass, trim and side walls in perspective.
       const lean = laptop ? 0.18 + 0.09 * spread : 0.07;
-      const panel = (u, v, d = 0) =>
-        local(u, stand + v * Math.cos(lean), hinge - v * Math.sin(lean) + d);
+      const panel = (u, v, d = 0) => {
+        const a = u * Math.cos(roll) + (v - h / 2) * Math.sin(roll);
+        const b = h / 2 + (v - h / 2) * Math.cos(roll) - u * Math.sin(roll);
+        return local(
+          a,
+          stand + b * Math.cos(lean),
+          hinge - b * Math.sin(lean) + d,
+        );
+      };
       function outline(inset, depth) {
         const l = w - inset,
           t = h - inset,
@@ -512,7 +598,7 @@
         ctx.save();
         path(glass, "#171819");
         ctx.clip();
-        if (image.naturalWidth) {
+        if (image.naturalWidth && !(paired && movieAlpha === 1)) {
           // Texture the plane in narrow strips to follow its perspective and yaw.
           const rows = 12;
           for (let row = 0; row < rows; row++) {
@@ -560,12 +646,95 @@
           ctx.fill();
         }
       }
+      if ((paired || host) && movieAlpha > 0) {
+        const point = (s, t) =>
+          paired
+            ? panel(
+                (t - 0.5) * (width3D - 0.044),
+                h / 2 + (s - 0.5) * (h - 0.044),
+              )
+            : panel(
+                (s - 0.5) * width3D * 0.983,
+                h - 0.04 * w - t * (h - 0.088 * w),
+              );
+        ctx.save();
+        ctx.globalAlpha = movieAlpha;
+        path(
+          paired
+            ? outline(0.022, 0)
+            : [point(0, 0), point(1, 0), point(1, 1), point(0, 1)],
+          "#101115",
+        );
+        ctx.clip();
+        if (film?.texture) {
+          // Center crop the same source to fill each glass aspect ratio.
+          const aspect = paired
+            ? (h - 0.044) / (width3D - 0.044)
+            : (width3D * 0.983) / (h - 0.088 * w);
+          const sw = Math.min(640, 360 * aspect),
+            sh = sw / aspect;
+          const rows = paired ? 16 : 32;
+          for (let i = 0; i < rows; i++) {
+            const [ax, ay] = project(point(0, i / rows));
+            const [bx, by] = project(point(1, i / rows));
+            const [cx, cy] = project(point(0, (i + 1) / rows));
+            ctx.save();
+            ctx.transform(bx - ax, by - ay, cx - ax, cy - ay, ax, ay);
+            ctx.drawImage(
+              film.texture,
+              (640 - sw) / 2,
+              (360 - sh) / 2 + (i * sh) / rows,
+              sw,
+              sh / rows,
+              0,
+              0,
+              1,
+              1.18,
+            );
+            ctx.restore();
+          }
+          path(
+            [point(0, 0.974), point(film.played, 0.974)],
+            null,
+            orange,
+            2,
+            false,
+          );
+        }
+        if (film?.held || (!film?.texture && !film?.failed)) {
+          const radius = Math.max(10, unit * (host ? 0.128 : 0.083));
+          ctx.translate(...project(point(0.5, 0.5)));
+          ctx.fillStyle = "#080909b0";
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+          ctx.fill();
+          if (host && film?.held) {
+            ctx.fillStyle = "#fff";
+            for (const side of [-0.33, 0.11])
+              ctx.fillRect(
+                side * radius,
+                -0.42 * radius,
+                radius * 0.22,
+                radius * 0.84,
+              );
+          } else {
+            ctx.strokeStyle = orange;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.65, clock / 155, clock / 155 + 4.7);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      if (movieAlpha >= 1) return;
       const center = project(panel(0, h * 0.55));
       const right = project(panel(w, h * 0.55));
       const down = project(panel(0, 0));
       const screenWidth =
         2 * Math.hypot(right[0] - center[0], right[1] - center[1]);
       ctx.save();
+      ctx.globalAlpha *= paired ? 1 - ease(turn / 0.6) : 1 - movieAlpha;
       ctx.translate(...center);
       ctx.rotate(Math.atan2(right[1] - center[1], right[0] - center[0]));
       const screenHeight = Math.abs(down[1] - center[1]) / 0.55;
@@ -616,14 +785,16 @@
         ctx.fillText(mode, offset, screenHeight * 0.259);
       }
       ctx.restore();
-      if (p) {
-        hitAreas.push({
-          p,
-          cx: center[0],
-          cy: center[1],
-          rx: Math.max(14, screenWidth / 2),
-          ry: Math.max(15, screenHeight * 0.62),
-        });
+      if (p && fade) {
+        ctx.globalAlpha = reveal * fade;
+        if (!movieMode)
+          hitAreas.push({
+            p,
+            cx: center[0],
+            cy: center[1],
+            rx: Math.max(14, screenWidth / 2),
+            ry: Math.max(15, screenHeight * 0.62),
+          });
         textAt(
           p.code,
           type === "tv"
@@ -641,6 +812,10 @@
   }
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (!visible) {
+      stopMovie();
+      previousTarget = -1;
+    }
     schedule();
   }).observe(canvas);
   function hitAt(event) {
@@ -663,7 +838,10 @@
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
   reduced.addEventListener("change", schedule);
-  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopMovie();
+    else schedule();
+  });
 })();
 (() => {
   const signature = document.querySelector(".signature");
