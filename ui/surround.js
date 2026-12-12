@@ -19,10 +19,26 @@ class SurroundOutput {
       250,
       Math.max(-250, Number(localStorage.getItem("speakerTrim")) || 0),
     );
-    this.positions = Array.from($("speakerPositions").querySelectorAll("input"));
+    this.positions = Array.from($("speakerPositions").querySelectorAll("[data-channel]"));
+    this.inspected = null;
+    this.occupants = [];
+    this.counts = [];
     this.selectChannel(Number(localStorage.getItem("speakerChannel") || 0));
-    for (const position of this.positions)
-      position.onchange = () => this.selectChannel(Number(position.value));
+    for (const button of this.positions) {
+      const channel = Number(button.dataset.channel);
+      button.onclick = () => {
+        this.inspected = channel;
+        if (this.channel < 0 && !this.count(channel)) this.selectChannel(channel);
+        this.drawMap();
+      };
+      button.onkeydown = e => {
+        const step = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}[e.key];
+        if (!step) return;
+        e.preventDefault();
+        this.positions[(this.positions.indexOf(button) + step + 6) % 6].focus();
+      };
+    }
+    $("useChannel").onclick = () => { if (this.channel < 0 && this.inspected !== null) this.selectChannel(this.inspected); };
     $("spConnect").onclick = async () => {
       if (this.channel >= 0) {
         this.flush();
@@ -76,10 +92,31 @@ class SurroundOutput {
     $("cinemaTest").onclick = () => send("cinemaTest");
   }
   selectChannel(channel) {
-    const position = this.positions.find(input => Number(input.value) === channel) || this.positions[0];
-    position.checked = true;
-    this.selectedChannel = Number(position.value);
-    localStorage.setItem("speakerChannel", position.value);
+    this.selectedChannel = Number.isInteger(channel) && channel >= 0 && channel <= 5 ? channel : 0;
+    localStorage.setItem("speakerChannel", String(this.selectedChannel));
+    this.drawMap();
+  }
+  count(channel) {
+    return Math.max(this.counts[channel] || 0, this.occupants.filter(d => d.channel === channel).length);
+  }
+  drawMap() {
+    const mine = this.channel >= 0 ? this.channel : this.selectedChannel;
+    for (const button of this.positions) {
+      const channel = Number(button.dataset.channel), count = this.count(channel);
+      button.classList.toggle("occupied", count > 0);
+      button.setAttribute("aria-pressed", String(channel === mine));
+      button.setAttribute("aria-label", speakerNames[channel] + (channel === mine ? ", this device" : "") +
+        (count ? ", " + count + " connected" : ", no connected speakers"));
+    }
+    $("channelDetails").hidden = this.inspected === null;
+    if (this.inspected === null) return;
+    const names = this.occupants.filter(d => d.channel === this.inspected)
+      .map(d => (d.id === workspace.id ? "This device · " : "") + d.platform + " · " + d.id.slice(-6).toUpperCase());
+    const unknown = this.count(this.inspected) - names.length;
+    if (unknown) names.push(unknown + " unidentified " + (unknown === 1 ? "device" : "devices"));
+    const text = speakerNames[this.inspected] + " — " + (names.join(", ") || "No connected speakers");
+    if ($("channelDevices").textContent !== text) $("channelDevices").textContent = text;
+    $("useChannel").hidden = this.channel >= 0 || this.inspected === mine;
   }
   flush() {
     for (const node of this.nodes) {
@@ -171,7 +208,7 @@ class SurroundOutput {
           ? "Select Reeved Surround in the Windows speaker picker to host a reeve and route audio automatically."
           : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
-    $("speakerPositions").disabled = next >= 0;
+    this.drawMap();
     $("spConnect").disabled = !host && state.role !== "guest";
     $("spConnect").textContent =
       next >= 0 ? "Disconnect speaker" : "Connect speaker";

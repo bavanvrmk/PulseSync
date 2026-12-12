@@ -8,6 +8,10 @@ Setup reuses the primary VB-CABLE playback endpoint when already installed. Unin
 
 Build the installer with `./windows/build.ps1`. With a primary VB-CABLE output present, run `./tests/speaker-picker.ps1` to exercise selection, reselection, capture recovery and manual stop. This test supplies picker transitions to the app and opens the real endpoint without changing the Windows default output.
 
+### See connected speakers
+
+An orange speaker shows this device’s position. A dot marks each channel with a connected speaker. Tap a channel to see its devices, identified by platform and a short ID. Tap your own position to see the same ID on that device. Multiple receivers can share a channel. While disconnected, tap an empty position to select it, or inspect an occupied position and choose **Use this position**. Use updated builds on the host and receivers for device identification.
+
 ### Portable executable and manual routing
 
 1. Choose a dedicated virtual **playback** endpoint. An unused Voicemeeter input works. For a new endpoint, host a Windows reeve and open **Surround → Set up a dedicated output → Install VB-CABLE**. Reeved downloads the pinned vendor archive and opens its interactive administrator setup. Finish setup and restart if requested. The driver supplies the device that appears in the Windows speaker picker. [VB-Audio setup and licensing](https://vb-audio.com/Cable/)

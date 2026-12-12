@@ -79,7 +79,7 @@ function receive(data) {
       coordinator.input(data.id, data.msg);
   } else if (data.type === "video" && state.role === "guest") {
     if (data.msg.startsWith("list ")) workspace.listFrame(data.msg);
-    else if (!placement.receive(data.msg) && !workspace.restoreMessage(data.msg)) player.receive(data.msg);
+    else if (!workspace.speakerFrame(data.msg) && !placement.receive(data.msg) && !workspace.restoreMessage(data.msg)) player.receive(data.msg);
   }
 }
 if (window.chrome?.webview)

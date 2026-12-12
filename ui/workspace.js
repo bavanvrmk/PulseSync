@@ -28,6 +28,8 @@ class Workspace {
     this.presets = saved("studio.presets", []);
     if (!Array.isArray(this.presets)) this.presets = [];
     this.members = new Map();
+    this.speakerRoster = new Map();
+    this.reportedCounts = [];
     this.pending = null;
     this.activePreset = null;
     this.ids = [];
@@ -103,6 +105,10 @@ class Workspace {
     this.importGeneration++;
     this.cancelImport?.();
     this.members.clear();
+    this.speakerRoster.clear();
+    this.reportedCounts = [];
+    this.lastCounts = "";
+    surround.inspected = null;
     this.lastAnnouncement = "";
     this.activePreset = null;
     this.ids = [];
@@ -130,18 +136,58 @@ class Workspace {
     $("aboutPlatform").textContent = state.platform;
     if (tab === "youtube") this.lookupTitles();
     const cfg = this.deviceConfig(),
-      msg = ["device", cfg.id, cfg.channel, cfg.trim, cfg.platform].join(" ");
+      active = state.surround?.status === "Connected" ? state.surround.channel : -1,
+      msg = ["device", cfg.id, cfg.channel, cfg.trim, cfg.platform, active].join(" ");
     if (state.role === "guest" && this.lastAnnouncement !== msg) {
       this.lastAnnouncement = msg;
       post("request", msg);
     }
+    if (state.role === "host") {
+      this.setSpeaker("host", cfg, active);
+      const counts = state.surround?.counts || [0,0,0,0,0,0];
+      const frame = "speaker-counts " + counts.join(" ");
+      if (this.lastCounts !== frame) { this.lastCounts = frame; post("publish", frame); }
+      this.reportedCounts = counts;
+    }
+    this.drawSpeakers();
+  }
+  drawSpeakers() {
+    surround.occupants = [...this.speakerRoster.values()].filter(d => d.id !== this.id);
+    if (state.surround?.status === "Connected")
+      surround.occupants.push({...this.deviceConfig(), channel:state.surround.channel});
+    surround.counts = this.reportedCounts;
+    surround.drawMap();
+  }
+  setSpeaker(peer, cfg, active) {
+    const previous = this.speakerRoster.get(peer);
+    if (previous && (active < 0 || previous.id !== cfg.id)) {
+      this.speakerRoster.delete(peer);
+      post("publish", "speaker-off " + previous.id);
+    }
+    if (active < 0 || previous?.id === cfg.id && previous.channel === active && previous.platform === cfg.platform) return;
+    this.speakerRoster.set(peer,{id:cfg.id,platform:cfg.platform,channel:active});
+    post("publish", ["speaker-at",cfg.id,cfg.platform,active].join(" "));
+  }
+  speakerFrame(line) {
+    const [op,id,platform,ch] = line.split(" ");
+    if (op === "speaker-counts") {
+      if (/^speaker-counts(?: [0-9]{1,2}){6}$/.test(line)) this.reportedCounts = line.split(" ").slice(1).map(Number);
+    } else if (op === "speaker-at") {
+      if (validDevice(id) && ["Android","Windows"].includes(platform) && /^[0-5]$/.test(ch))
+        this.speakerRoster.set(id,{id,platform,channel:Number(ch)});
+    } else if (op === "speaker-off") this.speakerRoster.delete(id);
+    else return false;
+    this.drawSpeakers();
+    return true;
   }
   memberMessage(peer, line) {
     if (line === "device-left") {
+      this.setSpeaker(peer, {}, -1);
       this.members.delete(peer);
+      this.drawSpeakers();
       return false;
     }
-    const [op, id, ch, trim, platform] = line.split(" ");
+    const [op, id, ch, trim, platform, active] = line.split(" ");
     if (op !== "device") return false;
     if (!validDevice(id) || !this.validConfig(ch, trim)) return true;
     const fresh = this.members.get(peer)?.id !== id;
@@ -151,6 +197,13 @@ class Workspace {
       trim: +trim,
       platform: platform === "Android" ? "Android" : "Windows",
     });
+    this.setSpeaker(peer, this.members.get(peer), /^[0-5]$/.test(active) ? Number(active) : -1);
+    if (fresh) {
+      for (const d of this.speakerRoster.values())
+        post("publish", ["speaker-at",d.id,d.platform,d.channel].join(" "));
+      if (this.lastCounts) post("publish",this.lastCounts);
+    }
+    this.drawSpeakers();
     if (fresh && this.activePreset) this.restorePeer(this.activePreset, id);
     return true;
   }
