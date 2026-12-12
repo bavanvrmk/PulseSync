@@ -65,7 +65,7 @@ class SurroundOutput {
         return;
       }
       try {
-        if (this.platform === "Windows" && !this.capturing) {
+        if (["Windows", "macOS"].includes(this.platform) && !this.capturing) {
           if (!this.audio)
             this.audio = new AudioContext({ latencyHint: "interactive" });
           await this.audio.resume();

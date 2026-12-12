@@ -11,7 +11,8 @@ let port = null,
 const queue = [];
 function post(op, value, extra = {}) {
   const json = JSON.stringify({ op, value, ...extra });
-  if (window.chrome?.webview) window.chrome.webview.postMessage(json);
+  if (window.reevedMac) window.reevedMac.send(json);
+  else if (window.chrome?.webview) window.chrome.webview.postMessage(json);
   else if (port) port.postMessage(json);
   else queue.push(json);
 }
@@ -84,7 +85,8 @@ function receive(data) {
     else if (!workspace.speakerFrame(data.msg) && !placement.receive(data.msg) && !workspace.restoreMessage(data.msg)) player.receive(data.msg);
   }
 }
-if (window.chrome?.webview)
+if (window.reevedMac) window.reevedMac.listen(receive);
+else if (window.chrome?.webview)
   window.chrome.webview.addEventListener("message", (e) => receive(e.data));
 window.addEventListener("message", (e) => {
   if (e.source !== window && e.source !== null) return;

@@ -4,6 +4,13 @@ build/
 /PulseSync-Android.apk
 *.keystore
 *.jks
+*.p12
+*.pfx
+*.dpapi
+*.pepk
+node_modules/
 
 /Reeved.exe
 /Reeved-Android.apk
+macos/core/bin/
+macos/core/obj/

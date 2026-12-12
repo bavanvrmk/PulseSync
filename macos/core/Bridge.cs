@@ -1,0 +1,150 @@
+using System.Text.Json;
+using System.Collections.Concurrent;
+using System.Text;
+using Reeved;
+
+// One serialized state queue. Network callbacks never manipulate the UI or wait on it.
+sealed class Bridge
+{
+    readonly BlockingCollection<Action> events = new();
+    readonly Discovery discovery = new();
+    Room room;
+    SpeakerLink link;
+    int channel = -1, generation, count = 1;
+    string scope = Guid.NewGuid().ToString(), role = "local", label = "This Mac",
+           note = "", code = "", status = "Off";
+    bool? requested;
+    static void Emit(object obj) => Console.WriteLine(JsonSerializer.Serialize(obj));
+    void State() => Emit(new {
+        type = "state", scope, role, label, note, count, privateHost = code.Length != 0,
+        permission = true, platform = "macOS", clock = room?.Clock ?? Room.Now, requested,
+        surround = new { channel, status, counts = new int[6] },
+        rooms = discovery.List().Select(x => new { x.id, x.name, locked = x.access == "private" })
+    });
+    void StopSpeaker()
+    {
+        generation++;
+        channel = -1;
+        status = "Off";
+        var old = link;
+        link = null;
+        if (old != null) Task.Run(old.Dispose);
+    }
+    void Leave()
+    {
+        StopSpeaker();
+        discovery.StopHosting();
+        var old = room;
+        room = null;
+        if (old != null) Task.Run(old.Dispose);
+        scope = Guid.NewGuid().ToString();
+        role = "local";
+        label = "This Mac";
+        code = note = "";
+        requested = null;
+        count = 1;
+    }
+    void Apply(bool play, long at)
+    {
+        requested = play;
+        Emit(new { type = "transport", scope, play, delay = Math.Clamp(at - Room.Now, 0, 2000) });
+        State();
+    }
+    Room Bind(byte[] key)
+    {
+        Leave();
+        var r = room = new Room(key);
+        void Post(Action job) => events.Add(() => { if (r == room) job(); });
+        r.Members += n => Post(() => { count = n; State(); });
+        r.Transport += (p, at) => Post(() => Apply(p, at));
+        r.VideoRequest += (id, msg) => Post(() => Emit(new { type = "request", id, msg }));
+        r.VideoState += msg => Post(() => Emit(new { type = "video", msg }));
+        r.Notice += msg => Post(() => {
+            if (msg.StartsWith("Disconnected")) Leave();
+            else if (role == "joining") role = "guest";
+            note = msg;
+            State();
+        });
+        return r;
+    }
+    void Listen(int n)
+    {
+        StopSpeaker();
+        if (n < 0 || n > 5 || role != "guest") return;
+        int ticket = generation;
+        channel = n;
+        status = "Connecting";
+        link = new SpeakerLink(room, n, (epoch, due, pcm) => events.Add(() => {
+            if (ticket == generation)
+                Emit(new { type = "pcm", scope, epoch, due, clock = room.Clock, data = pcm });
+        }), msg => events.Add(() => {
+            if (ticket != generation) return;
+            if (msg.StartsWith("Disconnected")) StopSpeaker();
+            status = msg;
+            State();
+        }));
+    }
+    void Handle(string line)
+    {
+        using var doc = JsonDocument.Parse(line);
+        var input = doc.RootElement;
+        string Get(string k) => input.TryGetProperty(k, out var item) ? item.ToString() : "";
+        string op = Get("op"), value = Get("value");
+        switch (op) {
+            case "host":
+                var pin = value == "private" ? Discovery.KeyText(Wire.Random(8)) : "";
+                var key = pin == "" ? Wire.Random(16) : Discovery.PrivateKey(pin);
+                var host = Bind(key);
+                try {
+                    host.Host("127.0.0.1");
+                    label = "Reeve " + Discovery.KeyText(Wire.Random(3));
+                    discovery.Advertise(host.Port, label, pin == "" ? Discovery.KeyText(key) : "private");
+                    role = "host";
+                    code = pin;
+                } catch { Leave(); throw; }
+                break;
+            case "showInvite":
+                if (role == "host" && code.Length > 0) Emit(new { type = "invite", code });
+                return;
+            case "join":
+                var target = discovery.List().FirstOrDefault(x => x.id == value)
+                    ?? throw new IOException("Reeve expired. Refresh and try again.");
+                var guest = Bind(target.access == "private" ? Discovery.PrivateKey(Get("code")) : Discovery.ParseKey(target.access));
+                label = target.name;
+                role = "joining";
+                guest.Join(target.address, target.port);
+                break;
+            case "refresh": discovery.Search(); break;
+            case "leave": Leave(); break;
+            case "speaker": Listen(int.Parse(value)); break;
+            case "play":
+                if (room == null) Apply(value == "play", Room.Now);
+                else room.Command(value == "play");
+                return;
+            case "request": room?.RequestVideo(value); return;
+            case "publish": room?.PublishVideo(value); return;
+            case "ready": break;
+            default: return;
+        }
+        State();
+    }
+    void Run()
+    {
+        Console.InputEncoding = Console.OutputEncoding = new UTF8Encoding(false);
+        bool done = false;
+        Task.Run(() => {
+            while (Console.ReadLine() is string line) {
+                if (line.Length <= 131072) events.Add(() => Handle(line));
+            }
+            events.Add(() => done = true);
+        });
+        using var tick = new Timer(_ => events.Add(State), null, 1000, 1000);
+        while (!done) {
+            try { events.Take()(); }
+            catch (Exception e) { note = e.GetBaseException().Message; State(); }
+        }
+        Leave();
+        discovery.Dispose();
+    }
+    static void Main() => new Bridge().Run();
+}

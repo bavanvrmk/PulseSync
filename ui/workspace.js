@@ -98,7 +98,7 @@ class Workspace {
       id: this.id,
       channel: surround.selectedChannel,
       trim: surround.trim,
-      platform: state.platform === "Android" ? "Android" : "Windows",
+      platform: state.platform,
     };
   }
   newRoom() {
@@ -175,7 +175,7 @@ class Workspace {
     if (op === "speaker-counts") {
       if (/^speaker-counts(?: [0-9]{1,2}){6}$/.test(line)) this.reportedCounts = line.split(" ").slice(1).map(Number);
     } else if (op === "speaker-at") {
-      if (validDevice(id) && ["Android","Windows"].includes(platform) && /^[0-5]$/.test(ch))
+      if (validDevice(id) && ["Android","Windows","macOS"].includes(platform) && /^[0-5]$/.test(ch))
         this.speakerRoster.set(id,{id,platform,channel:Number(ch)});
     } else if (op === "speaker-off") this.speakerRoster.delete(id);
     else return false;
@@ -207,7 +207,7 @@ class Workspace {
       id,
       channel: +ch,
       trim: +trim,
-      platform: platform === "Android" ? "Android" : "Windows",
+      platform: ["Android", "macOS"].includes(platform) ? platform : "Windows",
     });
     this.setSpeaker(peer, this.members.get(peer), /^[0-5]$/.test(active) ? Number(active) : -1);
     if (fresh) {

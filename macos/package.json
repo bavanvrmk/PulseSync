@@ -1,0 +1,7 @@
+{
+  "name":"reeved",
+  "version":"5.4.4",
+  "main":"main.cjs",
+  "private":true,
+  "devDependencies":{"electron":"45.7.0"}
+}

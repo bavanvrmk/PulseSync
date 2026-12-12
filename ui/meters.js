@@ -37,7 +37,7 @@ class SignalDisplay {
     this.samples.fill(0);
     this.readings = {};
     this.last = 0;
-    $("meterFace").hidden = !playback;
+    $("meterFace").hidden = !playback || (state.platform === "macOS" && channel < 0);
     $("speakerMeters").hidden = !channels;
     $("signalLabel").textContent = state.platform === "Windows" ? "Windows output · peak" : channel >= 0 ? "Receiver · " + speakerNames[channel] : "Android output · peak";
     const container = $("channelRows");
@@ -71,7 +71,8 @@ class SignalDisplay {
       const stamp = performance.now();
       if (!this.inFlight || stamp - this.inFlight > 500) {
         this.inFlight = stamp;
-        post("levels", tab);
+        if (state.platform === "macOS") this.receive({scope:state.scope, page:tab, receiver:surround.receiverLevel()});
+        else post("levels", tab);
       }
       this.paint();
     };

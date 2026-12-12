@@ -267,11 +267,19 @@ sealed class Room : IDisposable
     }
     public void Host(string address)
     {
+#if NET
+        using (var rsa = RSA.Create(2048))
+#else
         using (var rsa = new RSACng(2048))
+#endif
         {
             var request = new CertificateRequest("CN=reeved.local", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             using (var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1)))
+#if NET
+                identity = X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pfx), null);
+#else
                 identity = new X509Certificate2(generated.Export(X509ContentType.Pfx));
+#endif
         }
         listener = new TcpListener(IPAddress.Any, 0);
         listener.Start(8);
