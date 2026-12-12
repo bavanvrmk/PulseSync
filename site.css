@@ -489,25 +489,6 @@ footer a {
   transform: rotateY(var(--tilt, 0deg)) rotateX(var(--pitch, 0deg));
 }
 
-.preview-control {
-  min-height: 44px;
-  margin: 20px 6px 0 0;
-  padding: 6px 12px;
-  border: 1px solid #66685a;
-  border-radius: 4px;
-  color: var(--ink);
-  background: transparent;
-  font-size: 14px;
-  font-weight: 600;
-}
-.preview-control:hover:enabled {
-  background: #d8d1bf;
-}
-.preview-control:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 summary {
   list-style: none;
   display: flex;
@@ -559,10 +540,6 @@ details[open] summary:after {
   .brand {
     font-size: 21px;
     gap: 6px;
-  }
-  .preview-control {
-    margin-right: 3px;
-    padding-inline: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1337,8 +1314,13 @@ details[open] summary:after {
   transform-origin: left;
   transform: scaleX(var(--played));
 }
-.waiting .spinner,
-.waiting .hold {
+.cinema .spinner,
+.cinema .hold {
+  opacity: 0;
+  scale: 0.86;
+  transition:
+    opacity 0.22s ease,
+    scale 0.28s ease-out;
   position: absolute;
   inset: 0;
   margin: auto;
@@ -1347,13 +1329,21 @@ details[open] summary:after {
   border-radius: 50%;
   background: #141715c9;
 }
-.waiting .spinner {
+.waiting .spinner,
+.waiting .hold {
+  opacity: 1;
+  scale: 1;
+}
+.cinema .spinner {
   width: 5cqw;
   border: solid 0.6cqw #ffffff6b;
   border-top-color: white;
-  animation: spin 0.8s linear infinite;
+  animation: spin 0.95s linear infinite paused;
 }
-.waiting .hold:before {
+.waiting .spinner {
+  animation-play-state: running;
+}
+.cinema .hold:before {
   content: "";
   position: absolute;
   inset: 29% 34%;
@@ -1365,6 +1355,7 @@ details[open] summary:after {
   }
 }
 .sync-caption {
+  transition: color 0.24s ease;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -1379,11 +1370,6 @@ details[open] summary:after {
 }
 #timecode {
   font: 14px var(--mono);
-}
-#preview-play {
-  background: var(--ink);
-  color: white;
-  border-color: var(--ink);
 }
 @media (max-width: 700px) {
   .sync-story .watch {
@@ -1408,7 +1394,4 @@ details[open] summary:after {
 
 .sync-caption {
   margin-top: 4cqw;
-}
-#preview-buffer {
-  min-width: 10.8em;
 }

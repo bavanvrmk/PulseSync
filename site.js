@@ -28,17 +28,14 @@ const film = document.getElementById("shared-film");
 const displays = [...demo.querySelectorAll("canvas")].map((screen) =>
   screen.getContext("2d"),
 );
-const play = document.getElementById("preview-play");
-const buffer = document.getElementById("preview-buffer");
 const statusLine = document.getElementById("sync-state");
 const timecode = document.getElementById("timecode");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let visible = false;
-let requested = !reduced.matches;
+let blocked = false;
 let held = false;
-let demonstrated = false;
-let runningTime = 0;
-let releaseAt = 0;
+let armed = true;
+let holdTime = 0;
 let lastTick = 0;
 let lastFrame = -1;
 let camera = 0;
@@ -59,101 +56,110 @@ function scheduleFilm() {
     frameId = requestAnimationFrame(tick);
 }
 function reconcileFilm() {
-  const running = requested && visible && !document.hidden && !held && !failed;
+  const running =
+    visible &&
+    !document.hidden &&
+    !reduced.matches &&
+    !held &&
+    !failed &&
+    !blocked;
   if (!running) film.pause();
-  else if (film.paused)
+  else if (film.paused) {
     film.play().catch((error) => {
       if (error.name === "AbortError") return;
-      requested = false;
+      blocked = true;
       reconcileFilm();
     });
+  }
   demo.classList.toggle("waiting", held);
-  play.textContent = requested ? "Pause preview" : "Play preview";
-  play.disabled = failed;
-  buffer.disabled = failed || !requested;
-  buffer.textContent = held ? "Resume together" : "Simulate buffering";
-  statusLine.textContent = failed
+  const message = failed
     ? "Preview unavailable"
-    : held
-      ? "Phone buffering · Both paused"
-      : !requested
-        ? "Preview paused"
+    : reduced.matches || blocked
+      ? "Shared playback"
+      : held
+        ? "Phone buffering · Both paused"
         : film.readyState < 3
           ? "Loading preview…"
           : "Playing together";
+  if (statusLine.textContent !== message) statusLine.textContent = message;
   scheduleFilm();
 }
-function holdFilm() {
-  demonstrated = true;
-  held = true;
-  releaseAt = performance.now() + 2000;
-  reconcileFilm();
-  paintFilm();
-}
+
 function tick(now) {
   frameId = 0;
   if (!visible || document.hidden) return;
-  const elapsed = Math.min(80, now - lastTick);
+  const elapsed = Math.min(64, now - lastTick);
   lastTick = now;
-  const room = story.getBoundingClientRect();
-  const distance = room.height - stage.offsetHeight;
-  const target =
-    reduced.matches || distance < 1
-      ? 0.55
-      : Math.min(1, Math.max(0, -room.top / distance));
+  const box = story.getBoundingClientRect();
+  const distance = box.height - stage.offsetHeight;
+  // Short screens use the section's natural passage through the viewport.
+  const progress =
+    distance > 1
+      ? -box.top / distance
+      : (innerHeight - box.top) / (innerHeight + box.height);
+  const target = Math.min(1, Math.max(0, progress));
+  const eased = target * target * (3 - 2 * target);
   camera = reduced.matches
-    ? target
-    : target + (camera - target) * Math.exp(-elapsed / 105);
+    ? 0.55
+    : eased + (camera - eased) * Math.exp(-elapsed / 125);
   demo.style.setProperty("--camera", camera.toFixed(4));
-  if (held && now >= releaseAt) {
-    held = false;
-    reconcileFilm();
-  }
-  if (!film.paused && film.readyState >= 3) {
-    runningTime += elapsed;
+
+  // One buffering event per pass. Allow a brief hold on fast scrolls and
+  // finish automatically when the viewer stops halfway through the scene.
+  if (!held && (camera < 0.22 || camera > 0.79)) armed = true;
+  if (held) {
+    holdTime += elapsed;
     if (
-      !demonstrated &&
-      !reduced.matches &&
-      runningTime > 1100 &&
-      (camera > 0.39 || runningTime > 2700)
-    )
-      holdFilm();
+      holdTime >= 2000 ||
+      (holdTime >= 700 && (camera < 0.33 || camera > 0.67))
+    ) {
+      held = false;
+      reconcileFilm();
+    }
+  } else if (
+    armed &&
+    camera >= 0.38 &&
+    camera <= 0.62 &&
+    !film.paused &&
+    film.readyState >= 3
+  ) {
+    armed = false;
+    held = true;
+    holdTime = 0;
+    reconcileFilm();
+    paintFilm();
   }
   if (!held) paintFilm();
-  if ((requested && !failed) || Math.abs(camera - target) > 0.001)
+  if (
+    !reduced.matches &&
+    (held || !film.paused || Math.abs(camera - eased) > 0.001)
+  )
     scheduleFilm();
 }
-play.addEventListener("click", () => {
-  requested = !requested;
-  held = false;
-  reconcileFilm();
-});
-buffer.addEventListener("click", () => {
-  if (!held) return holdFilm();
-  held = false;
-  reconcileFilm();
-});
 film.addEventListener("loadeddata", paintFilm);
 film.addEventListener("canplay", reconcileFilm);
 film.addEventListener("error", () => {
   failed = true;
+  held = false;
   reconcileFilm();
 });
 reduced.addEventListener("change", () => {
-  if (reduced.matches) {
-    requested = false;
-    held = false;
-  }
+  held = false;
+  armed = true;
   reconcileFilm();
 });
 new IntersectionObserver(
   ([entry]) => {
-    visible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
-    if (visible && film.readyState < 2 && film.preload !== "auto")
-      film.preload = "auto";
+    visible = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+    if (visible) {
+      if (film.readyState < 2 && film.preload !== "auto") film.preload = "auto";
+    } else {
+      held = false;
+      armed = true;
+    }
     reconcileFilm();
   },
-  { threshold: [0, 0.35] },
+  { threshold: [0, 0.25] },
 ).observe(demo);
 document.addEventListener("visibilitychange", reconcileFilm);
 window.addEventListener("scroll", scheduleFilm, { passive: true });
