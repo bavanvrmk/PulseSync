@@ -36,7 +36,7 @@
     <main id="main">
       <section class="wrap hero">
         <div class="intro">
-          <p class="kicker"><span></span> LOCAL NETWORK AUDIO</p>
+          <p class="kicker">LOCAL NETWORK AUDIO</p>
           <h1>
             One room.<br /><span class="phrase"
               ><em>Many</em> <span>speakers.</span></span
@@ -44,7 +44,7 @@
           </h1>
           <p class="lead">
             Turn the devices around you into a surround system. Or open YouTube
-            together and keep every screen on the same beat.
+            together with one shared play queue.
           </p>
           <a class="cta" href="#downloads"
             >Get Reeved <span aria-hidden="true">↓</span></a
@@ -96,37 +96,156 @@
             </div>
           </div>
         </div>
+        <div
+          class="wrap captures"
+          aria-label="Surround screenshots"
+          role="group"
+        >
+          <figure class="capture capture-win">
+            <a
+              class="capture-image"
+              href="screens/win-surround.webp"
+              aria-label="Open full-size Windows surround screenshot"
+            >
+              <img
+                width="1333"
+                height="979"
+                loading="lazy"
+                decoding="async"
+                src="screens/win-surround.webp"
+                alt="Six speaker signal meters above the active Reeved Surround output at 48 kHz."
+              />
+              <span class="enlarge" aria-hidden="true">↗</span>
+            </a>
+            <figcaption>
+              <span class="platform">Windows</span>
+              <h3>Route the room.</h3>
+              <p>
+                Choose Reeved Surround as the output. The six meters show the
+                signal going to each channel.
+              </p>
+            </figcaption>
+          </figure>
+          <figure class="capture capture-android">
+            <a
+              class="capture-image"
+              href="screens/android-surround.webp"
+              aria-label="Open full-size Android surround screenshot"
+            >
+              <img
+                width="360"
+                height="740"
+                loading="lazy"
+                decoding="async"
+                src="screens/android-surround.webp"
+                alt="Android receiver connected to the reeve, with the front-left speaker selected on its map."
+              />
+              <span class="enlarge" aria-hidden="true">↗</span>
+            </a>
+            <figcaption>
+              <span class="platform">Android</span>
+              <h3>Take a position.</h3>
+              <p>
+                The orange speaker marks this phone as front left. Adjust its
+                timing from the same screen.
+              </p>
+            </figcaption>
+          </figure>
+        </div>
       </section>
-      <section id="watch" class="wrap watch">
-        <div class="timecard">
-          <div class="time-top">
-            <span>SYNC PREVIEW</span
-            ><span id="sync-state" role="status">Ready</span>
+      <section id="watch">
+        <div class="wrap watch">
+          <div class="timecard">
+            <div class="time-top">
+              <span>SYNC PREVIEW</span
+              ><span id="sync-state" role="status">Ready</span>
+            </div>
+            <strong id="timecode" aria-label="Preview time">00:42</strong>
+            <div class="rails">
+              <div><span>HOST</span><i></i></div>
+              <div><span>PHONE</span><i></i></div>
+            </div>
+            <button class="preview-control" type="button" id="preview-play">
+              Play preview</button
+            ><button
+              class="preview-control"
+              type="button"
+              id="preview-buffer"
+              disabled
+            >
+              Simulate buffering
+            </button>
           </div>
-          <strong id="timecode" aria-label="Preview time">00:42</strong>
-          <div class="rails">
-            <div><span>HOST</span><i></i></div>
-            <div><span>PHONE</span><i></i></div>
+          <div class="copy">
+            <p class="kicker">YOUTUBE SYNC</p>
+            <h2>Buffer together.<br />Play together.</h2>
+            <p>
+              Add a video or playlist to the shared queue. When a viewer needs
+              to buffer, the group holds its place and resumes together.
+            </p>
           </div>
-          <button class="preview-control" type="button" id="preview-play">
-            Play preview</button
-          ><button
-            class="preview-control"
-            type="button"
-            id="preview-buffer"
-            disabled
-          >
-            Simulate buffering
-          </button>
         </div>
-        <div class="copy">
-          <p class="kicker">YOUTUBE SYNC</p>
-          <h2>Buffer together.<br />Play together.</h2>
-          <p>
-            Add a video or playlist to the shared queue. When a viewer needs to
-            buffer, the group holds its place and resumes together.
-          </p>
+        <div
+          class="wrap captures"
+          aria-label="YouTube sync screenshots"
+          role="group"
+        >
+          <figure class="capture capture-win">
+            <a
+              class="capture-image"
+              href="screens/win-youtube.webp"
+              aria-label="Open full-size Windows YouTube screenshot"
+            >
+              <img
+                width="1333"
+                height="979"
+                loading="lazy"
+                decoding="async"
+                src="screens/win-youtube.webp"
+                alt="Big Buck Bunny paused in the Windows YouTube player, with group playback controls below it."
+              />
+              <span class="enlarge" aria-hidden="true">↗</span>
+            </a>
+            <figcaption>
+              <span class="platform">Windows</span>
+              <h3>Control the shared video.</h3>
+              <p>
+                Play, pause or seek from the host. Here, Big Buck Bunny is
+                paused for the reeve.
+              </p>
+            </figcaption>
+          </figure>
+          <figure class="capture capture-android">
+            <a
+              class="capture-image"
+              href="screens/android-youtube.webp"
+              aria-label="Open full-size Android YouTube screenshot"
+            >
+              <img
+                width="360"
+                height="740"
+                loading="lazy"
+                decoding="async"
+                src="screens/android-youtube.webp"
+                alt="Android play queue showing Big Buck Bunny and Tears of Steel with play, reorder and remove controls."
+              />
+              <span class="enlarge" aria-hidden="true">↗</span>
+            </a>
+            <figcaption>
+              <span class="platform">Android</span>
+              <h3>See what plays next.</h3>
+              <p>
+                The phone shows the same queue, with Big Buck Bunny selected and
+                Tears of Steel up next.
+              </p>
+            </figcaption>
+          </figure>
         </div>
+        <p class="wrap film-credit">
+          <a href="https://peach.blender.org/about/">Big Buck Bunny</a> artwork
+          © Blender Foundation,
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+        </p>
       </section>
       <section id="downloads" class="downloads">
         <div class="wrap">
