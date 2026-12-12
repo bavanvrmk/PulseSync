@@ -13,7 +13,7 @@
     { code: "FL", name: "Front left", x: -2.65, z: -1.55 },
     { code: "C", name: "Center", x: 0, z: -3.56 },
     { code: "FR", name: "Front right", x: 2.39, z: -2.1 },
-    { code: "LFE", name: "Subwoofer", x: 2.89, z: 0.21 },
+    { code: "LFE", name: "Subwoofer", x: 2.69, z: 0.27 },
     { code: "SL", name: "Surround left", x: -2.48, z: 1.85 },
     { code: "SR", name: "Surround right", x: 1.64, z: 2.04 },
   ];
@@ -33,9 +33,19 @@
   let playhead = 0;
   let previousTarget = -1;
   const arrivals = new Map();
-  const laptopTexture = new Image();
-  laptopTexture.onload = schedule;
-  laptopTexture.src = "devices/laptop.webp";
+  function loadTexture(name) {
+    const image = new Image();
+    image.onload = schedule;
+    image.src = "devices/" + name + ".webp";
+    return image;
+  }
+  const laptopTexture = loadTexture("laptop");
+  // Source rectangles isolate the glass from the hardware in each studio render.
+  const screens = {
+    phone: { image: loadTexture("phone"), crop: [12, 31, 201, 416] },
+    desktop: { image: loadTexture("desktop"), crop: [14, 14, 540, 296] },
+    tv: { image: loadTexture("tv"), crop: [9, 8, 693, 372] },
+  };
   document.fonts.load('600 24px "Space Grotesk"').then(schedule, schedule);
   function schedule() {
     if (visible && !frame && !document.hidden)
@@ -218,11 +228,11 @@
         host: 2.06,
         laptop: 1.21,
         tv: 1.66,
-        desktop: 1.17,
-        phone: 0.51,
+        desktop: 1.23,
+        phone: 0.55,
       }[type];
       const w = width3D / 2,
-        h = phone ? 1.04 : width3D * (laptop ? 0.63 : 0.585);
+        h = phone ? 1.1 : width3D * (laptop ? 0.63 : 0.585);
       const stand = type === "desktop" ? 0.26 : type === "tv" ? 0.13 : 0.045;
       const angle = host
         ? -0.1 + 0.14 * spread
@@ -382,52 +392,96 @@
             ctx.restore();
           }
         }
-      } else if (!phone) {
-        slab(-w * 0.42, w * 0.42, 0.18, -0.13, 0.035, 0);
-        slab(-0.06, 0.06, 0.02, -0.03, stand, 0.035);
-        if (type === "desktop")
-          slab(w + 0.04, w + 0.26, 0.17, -0.12, 0.39, 0.01);
+      } else if (type === "tv") {
+        // Twin feet splay out from the bottom rail.
+        for (const side of [-1, 1]) {
+          const foot = side * w * 0.79;
+          for (const end of [0.17, -0.1]) {
+            face(
+              [
+                [foot - 0.035, stand, 0],
+                [foot + 0.035, stand, 0],
+                [foot + side * 0.105 + 0.028, 0, end],
+                [foot + side * 0.105 - 0.028, 0, end],
+              ],
+              "#575b59",
+              "#a3a099",
+            );
+          }
+        }
+      } else if (type === "desktop") {
+        slab(-w * 0.36, w * 0.36, 0.15, -0.13, 0.025, 0);
+        face(
+          [
+            [-0.16, 0.026, 0.055],
+            [0.16, 0.026, 0.055],
+            [0.125, stand + 0.02, -0.035],
+            [-0.125, stand + 0.02, -0.035],
+          ],
+          metal,
+          "#a8a9a8",
+        );
+        slab(w + 0.025, w + 0.395, 0.18, -0.155, 0.15, 0.012);
+        const chassis = ctx.createLinearGradient(
+          ...project(local(w + 0.025, 0.1, 0.18)),
+          ...project(local(w + 0.395, 0.1, 0.18)),
+        );
+        for (const [stop, color] of [
+          [0, "#616467"],
+          [0.07, "#e2e4e5"],
+          [0.4, "#aaaeb0"],
+          [0.91, "#8b8e92"],
+          [1, "#e0e1de"],
+        ])
+          chassis.addColorStop(stop, color);
+        face(
+          [
+            [w + 0.025, 0.012, 0.18],
+            [w + 0.395, 0.012, 0.18],
+            [w + 0.395, 0.15, 0.18],
+            [w + 0.025, 0.15, 0.18],
+          ],
+          chassis,
+        );
+        const [ledX, ledY] = project(local(w + 0.32, 0.075, 0.18));
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(ledX, ledY, 1.2, 1.2);
       }
 
       // The display rotates about its hinge. Draw the glass, trim and side walls in perspective.
       const lean = laptop ? 0.18 + 0.09 * spread : 0.07;
       const panel = (u, v, d = 0) =>
         local(u, stand + v * Math.cos(lean), hinge - v * Math.sin(lean) + d);
-      const bevel = phone ? 0.052 : 0.026;
       function outline(inset, depth) {
         const l = w - inset,
           t = h - inset,
-          r = bevel;
-        return [
-          [-l + r, inset],
-          [l - r, inset],
-          [l, inset + r],
-          [l, t - r],
-          [l - r, t],
-          [-l + r, t],
-          [-l, t - r],
-          [-l, inset + r],
-        ].map(([u, v]) => panel(u, v, depth));
+          r = phone ? 0.071 - inset * 0.8 : laptop ? 0.026 : 0.012;
+        const corners = [
+          [l - r, inset + r],
+          [l - r, t - r],
+          [-l + r, t - r],
+          [-l + r, inset + r],
+        ];
+        const segments = phone ? 6 : 2;
+        const points = [];
+        corners.forEach(([u, v], corner) => {
+          for (let j = 0; j <= segments; j++) {
+            const theta = ((corner - 1 + j / segments) * Math.PI) / 2;
+            points.push(
+              panel(u + r * Math.cos(theta), v + r * Math.sin(theta), depth),
+            );
+          }
+        });
+        return points;
       }
       const front = outline(0, 0),
-        back = outline(0, -0.045);
-      path(back, "#50575b");
-      for (let i = 0; i < 8; i++) {
-        const j = (i + 1) % 8;
-        path(
-          [front[i], front[j], back[j], back[i]],
-          i === 4 ? "#d1d4d3" : "#899196",
-        );
+        back = outline(0, phone ? -0.056 : -0.045);
+      path(back, "#47494b");
+      for (let i = 0; i < front.length; i++) {
+        const j = (i + 1) % front.length;
+        path([front[i], front[j], back[j], back[i]], metal);
       }
-      path(front, "#101214", active ? orange : "#b9bfbc");
-      const glass = ctx.createLinearGradient(
-        ...project(panel(-w, h)),
-        ...project(panel(w, 0)),
-      );
-      glass.addColorStop(0, "#101522");
-      glass.addColorStop(0.47, "#24212a");
-      glass.addColorStop(0.82, active ? "#8d422b" : "#492a25");
-      glass.addColorStop(1, "#17181b");
+      path(front, "#101214", active ? orange : phone ? "#dbdad6" : "#878988");
       if (laptop) {
         const inset = 0.017 * w;
         const display = [
@@ -450,7 +504,62 @@
         ctx.beginPath();
         ctx.arc(lensX, lensY, Math.max(0.6, unit * w * 0.006), 0, Math.PI * 2);
         ctx.fill();
-      } else path(outline(0.02, 0), glass);
+      } else {
+        const { image, crop } = screens[type];
+        const [sx, sy, sw, sh] = crop;
+        const inset = phone ? 0.022 : 0.016;
+        const glass = outline(inset, 0);
+        ctx.save();
+        path(glass, "#171819");
+        ctx.clip();
+        if (image.naturalWidth) {
+          // Texture the plane in narrow strips to follow its perspective and yaw.
+          const rows = 12;
+          for (let row = 0; row < rows; row++) {
+            const v = h - (row * h) / rows;
+            const [ax, ay] = project(panel(-w, v));
+            const [bx, by] = project(panel(w, v));
+            const [cx, cy] = project(panel(-w, v - h / rows));
+            ctx.save();
+            ctx.transform(bx - ax, by - ay, cx - ax, cy - ay, ax, ay);
+            ctx.drawImage(
+              image,
+              sx,
+              sy + (row * sh) / rows,
+              sw,
+              sh / rows,
+              0,
+              0,
+              1,
+              1.35,
+            );
+            ctx.restore();
+          }
+        }
+        const shade = ctx.createLinearGradient(
+          ...project(panel(0, h)),
+          ...project(panel(0, 0)),
+        );
+        shade.addColorStop(0, "#07090e19");
+        shade.addColorStop(0.45, "#09090abf");
+        shade.addColorStop(0.98, "#07090e29");
+        path(glass, shade);
+        ctx.restore();
+        if (phone) {
+          path(
+            [panel(-w * 0.29, 0.069), panel(w * 0.29, 0.069)],
+            null,
+            "#fff8e9c9",
+            1,
+            false,
+          );
+          const [lensX, lensY] = project(panel(0, h - 0.073));
+          ctx.beginPath();
+          ctx.arc(lensX, lensY, Math.max(1, unit * 0.02), 0, Math.PI * 2);
+          ctx.fillStyle = "#080a0e";
+          ctx.fill();
+        }
+      }
       const center = project(panel(0, h * 0.55));
       const right = project(panel(w, h * 0.55));
       const down = project(panel(0, 0));
@@ -465,17 +574,9 @@
       ctx.lineCap = "round";
       ctx.lineWidth = Math.max(1, spacing * 0.59);
       const showTitle = host && screenWidth > 108;
-      if (phone) {
-        ctx.fillStyle = "#080a0e";
-        ctx.beginPath();
-        ctx.arc(
-          0,
-          -screenHeight * 0.38,
-          Math.max(1, screenWidth * 0.035),
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
+      if (!laptop) {
+        ctx.shadowColor = "#0c0806";
+        ctx.shadowBlur = 2;
       }
       const mid = showTitle ? -screenHeight * 0.086 : 0;
       for (let i = 0; i < count; i++) {
@@ -487,7 +588,13 @@
           (0.018 + level * (0.028 + 0.124 * energy)) *
           Math.min(screenHeight, screenWidth);
         const u = (i - (count - 1) / 2) * spacing;
-        ctx.strokeStyle = i % 4 === 0 ? "#ffcb97" : "#ff8750";
+        ctx.strokeStyle = laptop
+          ? i % 4 === 0
+            ? "#ffcb97"
+            : "#ff8750"
+          : i % 4 === 0
+            ? "#fff2cf"
+            : "#ffa567";
         ctx.beginPath();
         ctx.moveTo(u, mid - bar);
         ctx.lineTo(u, mid + bar);
@@ -521,7 +628,7 @@
           p.code,
           type === "tv"
             ? [x - 0.98, 0.43, z]
-            : [x, -0.16, z + (laptop ? 0.65 : 0.22)],
+            : [x, -0.22, z + (laptop ? 0.65 : 0.29)],
           active ? orange : pale,
           Math.max(10, Math.min(14, width * 0.023)),
         );
