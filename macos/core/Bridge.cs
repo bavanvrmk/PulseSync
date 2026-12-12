@@ -156,6 +156,21 @@ sealed partial class Bridge
     static void Main(string[] args)
     {
         if (args.Contains("--test-audio")) AudioTest.Run();
+        else if (args.Contains("--check-device")) {
+            var current = MacAudio.routeState();
+            if (current < 1) throw new Exception("Reeved Surround UID unavailable");
+            Console.WriteLine("Core Audio recognized Reeved Surround");
+            if (current == 1 && MacAudio.Outputs().Length > 0) {
+                try {
+                    if (MacAudio.chooseOutput(1) != 0 || !SpinWait.SpinUntil(() => MacAudio.routeState()==2,3000))
+                        throw new Exception("Could not select Reeved Surround");
+                } finally {
+                    if (MacAudio.chooseOutput(0) != 0 || !SpinWait.SpinUntil(() => MacAudio.routeState()==1,3000))
+                        throw new Exception("Could not restore output");
+                }
+                Console.WriteLine("Default device selection and restore passed");
+            }
+        }
         else new Bridge().Run();
     }
 }

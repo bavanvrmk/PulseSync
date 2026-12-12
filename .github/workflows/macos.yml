@@ -27,3 +27,22 @@ jobs:
           name: Reeved-${{ matrix.runner }}
           path: build/mac-*/Reeved-*.pkg
           if-no-files-found: error
+      - name: Verify installed Core Audio device on disposable Mac
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          set -eu
+          arch=$(node -p 'process.arch')
+          sudo installer -pkg "build/mac-$arch/Reeved-$arch.pkg" -target /
+          codesign --verify --deep --strict /Applications/Reeved.app
+          # Only the disposable test machine restarts its audio daemon.
+          sudo killall -TERM coreaudiod || true
+          for attempt in {1..12}; do
+            sleep 2
+            if system_profiler SPAudioDataType | grep -A10 'Reeved Surround'; then
+              /Applications/Reeved.app/Contents/Resources/core/ReevedCore --check-device
+              exit 0
+            fi
+          done
+          system_profiler SPAudioDataType
+          exit 1
