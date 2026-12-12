@@ -4,7 +4,7 @@ using System.Text;
 using Reeved;
 
 // One serialized state queue. Network callbacks never manipulate the UI or wait on it.
-sealed class Bridge
+sealed partial class Bridge
 {
     readonly BlockingCollection<Action> events = new();
     readonly Discovery discovery = new();
@@ -18,11 +18,14 @@ sealed class Bridge
     void State() => Emit(new {
         type = "state", scope, role, label, note, count, privateHost = code.Length != 0,
         permission = true, platform = "macOS", clock = room?.Clock ?? Room.Now, requested,
-        surround = new { channel, status, counts = new int[6] },
+        surround = new { channel, status, counts = hub?.Counts ?? new int[6], outputs, endpoint = "reeved",
+            installedEdition = true, installedEndpoint = endpoint > 0, capturing = capture != null, outputStatus = audioNote },
         rooms = discovery.List().Select(x => new { x.id, x.name, locked = x.access == "private" })
     });
     void StopSpeaker()
     {
+        if (monitoring) MacAudio.stopMonitor();
+        monitoring = false;
         generation++;
         channel = -1;
         status = "Off";
@@ -33,6 +36,9 @@ sealed class Bridge
     void Leave()
     {
         StopSpeaker();
+        StopRouting(false);
+        hub?.Dispose();
+        hub = null;
         discovery.StopHosting();
         var old = room;
         room = null;
@@ -70,13 +76,21 @@ sealed class Bridge
     void Listen(int n)
     {
         StopSpeaker();
-        if (n < 0 || n > 5 || role != "guest") return;
+        if (n < 0 || n > 5 || (role != "guest" && capture == null)) return;
+        if (capture != null) {
+            if (sink == 0 || MacAudio.startMonitor(sink) != 0) {
+                status = "Choose an available physical output for this speaker.";
+                return;
+            }
+            monitoring = true;
+        }
         int ticket = generation;
         channel = n;
         status = "Connecting";
         link = new SpeakerLink(room, n, (epoch, due, pcm) => events.Add(() => {
-            if (ticket == generation)
-                Emit(new { type = "pcm", scope, epoch, due, clock = room.Clock, data = pcm });
+            if (ticket != generation) return;
+            if (monitoring) MacAudio.monitor(pcm ?? Array.Empty<byte>(),pcm?.Length ?? 0,(int)(due-room.Clock)+trim);
+            else Emit(new { type = "pcm", scope, epoch, due, clock = room.Clock, data = pcm });
         }), msg => events.Add(() => {
             if (ticket != generation) return;
             if (msg.StartsWith("Disconnected")) StopSpeaker();
@@ -92,16 +106,7 @@ sealed class Bridge
         string op = Get("op"), value = Get("value");
         switch (op) {
             case "host":
-                var pin = value == "private" ? Discovery.KeyText(Wire.Random(8)) : "";
-                var key = pin == "" ? Wire.Random(16) : Discovery.PrivateKey(pin);
-                var host = Bind(key);
-                try {
-                    host.Host("127.0.0.1");
-                    label = "Reeve " + Discovery.KeyText(Wire.Random(3));
-                    discovery.Advertise(host.Port, label, pin == "" ? Discovery.KeyText(key) : "private");
-                    role = "host";
-                    code = pin;
-                } catch { Leave(); throw; }
+                Host(value == "private");
                 break;
             case "showInvite":
                 if (role == "host" && code.Length > 0) Emit(new { type = "invite", code });
@@ -109,13 +114,14 @@ sealed class Bridge
             case "join":
                 var target = discovery.List().FirstOrDefault(x => x.id == value)
                     ?? throw new IOException("Reeve expired. Refresh and try again.");
+                StopRouting(true);
                 var guest = Bind(target.access == "private" ? Discovery.PrivateKey(Get("code")) : Discovery.ParseKey(target.access));
                 label = target.name;
                 role = "joining";
                 guest.Join(target.address, target.port);
                 break;
             case "refresh": discovery.Search(); break;
-            case "leave": Leave(); break;
+            case "leave": StopRouting(true); Leave(); break;
             case "speaker": Listen(int.Parse(value)); break;
             case "play":
                 if (room == null) Apply(value == "play", Room.Now);
@@ -123,8 +129,7 @@ sealed class Bridge
                 return;
             case "request": room?.RequestVideo(value); return;
             case "publish": room?.PublishVideo(value); return;
-            case "ready": break;
-            default: return;
+            default: OutputCommand(op,value); return;
         }
         State();
     }
@@ -139,12 +144,18 @@ sealed class Bridge
             events.Add(() => done = true);
         });
         using var tick = new Timer(_ => events.Add(State), null, 1000, 1000);
+        using var picker = new Timer(_ => events.Add(CheckOutput), null, 350, 350);
         while (!done) {
             try { events.Take()(); }
             catch (Exception e) { note = e.GetBaseException().Message; State(); }
         }
+        if (capture != null) StopRouting(true);
         // Closing a blocking UDP receive can wait for a packet on Darwin.
         Task.Run(() => { Leave(); discovery.Dispose(); }).Wait(1500);
     }
-    static void Main() => new Bridge().Run();
+    static void Main(string[] args)
+    {
+        if (args.Contains("--test-audio")) AudioTest.Run();
+        else new Bridge().Run();
+    }
 }

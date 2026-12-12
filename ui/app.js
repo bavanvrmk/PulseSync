@@ -176,6 +176,7 @@ function render() {
     ? state.rooms.length + " nearby"
     : "Find reeves";
   $("platform").textContent = state.platform;
+  if (state.version) $("appVersion").textContent = state.version;
   $("label").textContent = state.label;
   $("members").textContent =
     state.count + " device" + (state.count === 1 ? "" : "s");

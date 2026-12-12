@@ -157,3 +157,84 @@ int main() {
     puts("Capture conversion and bounded queue passed");
 }
 #endif
+
+#include <AudioToolbox/AudioToolbox.h>
+// The local monitor is always bound to a specific non-loopback output.
+extern "C" int outputName(unsigned index, char* name, int length) {
+    auto propertyID=property(kAudioHardwarePropertyDevices);
+    AudioDeviceID ids[128];
+    UInt32 bytes=sizeof ids;
+    if (AudioObjectGetPropertyData(hardware,&propertyID,0,nullptr,&bytes,ids) ||
+        index >= bytes/sizeof(AudioDeviceID)) return -1;
+    auto id=ids[index];
+    if (!usable(id)) return 0;
+    auto title=readProperty<CFStringRef>(id,kAudioObjectPropertyName);
+    if (!title) return 0;
+    bool ok=CFStringGetCString(title,name,length,kCFStringEncodingUTF8);
+    CFRelease(title);
+    return ok ? int(id) : 0;
+}
+namespace {
+AudioQueueRef queue=nullptr;
+constexpr unsigned poolSize=96;
+AudioQueueBufferRef pool[poolSize]{};
+std::atomic<bool> used[poolSize]{};
+bool running=false;
+AudioDeviceID sink=0;
+uint64_t lastBlock=0;
+void finished(void*,AudioQueueRef,AudioQueueBufferRef buffer) {
+    for (unsigned i=0;i<poolSize;i++) if (pool[i]==buffer) {
+        used[i]=false;
+        return;
+    }
+}
+}
+extern "C" void stopMonitor() {
+    if (queue) AudioQueueDispose(queue,true);
+    queue=nullptr;
+    running=false;
+    sink=0;
+}
+extern "C" int startMonitor(int id) {
+    stopMonitor();
+    if (!usable(id)) return -1;
+    auto uid=readProperty<CFStringRef>(id,kAudioDevicePropertyDeviceUID);
+    if (!uid) return -1;
+    AudioStreamBasicDescription format{48000,kAudioFormatLinearPCM,
+        kAudioFormatFlagIsSignedInteger|kAudioFormatFlagIsPacked,2,1,2,1,16,0};
+    auto err=AudioQueueNewOutput(&format,finished,nullptr,nullptr,nullptr,0,&queue);
+    if (!err) err=AudioQueueSetProperty(queue,kAudioQueueProperty_CurrentDevice,&uid,sizeof uid);
+    CFRelease(uid);
+    for (unsigned i=0;!err && i<poolSize;i++) {
+        used[i]=false;
+        err=AudioQueueAllocateBuffer(queue,960,&pool[i]);
+    }
+    if (err) stopMonitor();
+    else sink=id;
+    return err;
+}
+extern "C" void monitor(const void* samples,int size,int delay) {
+    if (!queue) return;
+    auto now=mach_absolute_time();
+    if (!size || (running && (now-lastBlock)*millisPerTick>120)) {
+        AudioQueueStop(queue,true);
+        running=false;
+        for (auto& item:used) item=false;
+    }
+    if (size!=960) return;
+    lastBlock=now;
+    for (unsigned i=0;i<poolSize;i++) {
+        if (used[i].exchange(true)) continue;
+        auto b=pool[i];
+        memcpy(b->mAudioData,samples,size);
+        b->mAudioDataByteSize=size;
+        if (AudioQueueEnqueueBuffer(queue,b,0,nullptr)) used[i]=false;
+        else if (!running) {
+            AudioTimeStamp due{};
+            due.mHostTime=now+uint64_t(std::max(0,delay)/millisPerTick);
+            due.mFlags=kAudioTimeStampHostTimeValid;
+            running=AudioQueueStart(queue,&due)==noErr;
+        }
+        return;
+    }
+}

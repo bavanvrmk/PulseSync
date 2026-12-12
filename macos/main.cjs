@@ -1,4 +1,4 @@
-const {app, BrowserWindow, session, ipcMain, nativeTheme, shell, dialog, net} = require("electron");
+const {app, BrowserWindow, session, ipcMain, nativeTheme, shell, dialog, net, systemPreferences} = require("electron");
 const {spawn, execFile} = require("node:child_process");
 const {createInterface} = require("node:readline");
 const path = require("node:path");
@@ -54,7 +54,16 @@ async function refresh() {
   sources = list.filter(Boolean);
   render();
 }
+async function authorizeAudio() {
+  let granted = false;
+  try {
+    granted = await systemPreferences.askForMediaAccess("microphone");
+  } catch { /* The core restores the previous output on denial. */ }
+  if (child.stdin.writable)
+    child.stdin.write(JSON.stringify({op:"permissionResult", value:granted ? "allow" : "deny"})+"\n");
+}
 function onCore(data) {
+  if (data.type === "audioPermission") return authorizeAudio();
   if (data.type === "state") {
     state = {...data, sample:performance.now()};
     render();
@@ -77,6 +86,9 @@ function command(event, text) {
       event.senderFrame.url !== page || typeof text !== "string" || text.length > 131072) return;
   let cmd;
   try { cmd = JSON.parse(text); } catch { return; }
+  if (cmd?.op === "permissionResult") return;
+  if (cmd?.op === "soundSettings")
+    return shell.openExternal("x-apple.systempreferences:com.apple.Sound-Settings.extension");
   if (cmd?.op === "ready") { ready = true; refresh(); }
   if (cmd?.op === "source") {
     if (apps.includes(cmd.value)) cmd.selected ? excluded.delete(cmd.value) : excluded.add(cmd.value);
@@ -86,6 +98,8 @@ function command(event, text) {
   if (cmd?.op === "policyLink" && ["youtube","google"].includes(cmd.value)) return shell.openExternal(links[cmd.value]);
   if (child.stdin.writable) child.stdin.write(JSON.stringify(cmd)+"\n");
 }
+if (!smoke && !app.requestSingleInstanceLock()) app.exit(0);
+app.on("second-instance", () => { if (win) {win.show(); win.focus();} });
 app.whenReady().then(async () => {
   const ses = session.defaultSession;
   ses.setPermissionRequestHandler((_wc,_permission,cb) => cb(false));
@@ -115,9 +129,14 @@ app.whenReady().then(async () => {
   ipcMain.on("command",command);
   child = spawn(path.join(process.resourcesPath,"core","ReevedCore"),[],{stdio:["pipe","pipe","inherit"]});
   createInterface({input:child.stdout}).on("line",line => onCore(JSON.parse(line)));
-  child.once("exit", () => { if (!win.isDestroyed()) app.exit(1); });
+  child.once("exit", () => app.exit(win.isDestroyed() ? 0 : 1));
   poll = setInterval(refresh,3000);
-  win.on("closed", () => { clearInterval(poll); clearTimeout(transport); child.stdin.end(); child.kill(); app.quit(); });
+  win.on("closed", () => {
+    clearInterval(poll);
+    clearTimeout(transport);
+    child.stdin.end();
+    setTimeout(() => { child.kill(); app.exit(0); }, 3500).unref();
+  });
   await win.loadURL(page);
   if (smoke) {
     for (let i=0; i<40; i++) {

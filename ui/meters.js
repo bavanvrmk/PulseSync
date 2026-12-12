@@ -28,7 +28,7 @@ class SignalDisplay {
   }
   configure() {
     const channel = state.surround?.channel ?? -1;
-    const host = state.platform === "Windows" && state.role === "host";
+    const host = ["Windows", "macOS"].includes(state.platform) && state.role === "host";
     const playback = tab === "playback";
     const channels = tab === "surround" && (host || channel >= 0);
     const mode = [state.scope, tab, state.platform, host, channel].join("/");
@@ -71,7 +71,7 @@ class SignalDisplay {
       const stamp = performance.now();
       if (!this.inFlight || stamp - this.inFlight > 500) {
         this.inFlight = stamp;
-        if (state.platform === "macOS") this.receive({scope:state.scope, page:tab, receiver:surround.receiverLevel()});
+        if (state.platform === "macOS" && state.role !== "host") this.receive({scope:state.scope, page:tab, receiver:surround.receiverLevel()});
         else post("levels", tab);
       }
       this.paint();

@@ -97,9 +97,10 @@ class SurroundOutput {
     }
     $("hostSink").onchange = () => { $("spConnect").disabled = !$("hostSink").value; };
     const rear = $("rearMix");
+    if (window.reevedMac) rear.add(new Option("Discrete 5.1 · keep silent channels silent", "discrete"));
     const savedMix = localStorage.getItem("rearMix");
-    if (["music", "mirror", "difference"].includes(savedMix)) rear.value = savedMix;
-    if (window.chrome?.webview) send("rearMix", rear.value);
+    if (Array.from(rear.options).some(o => o.value === savedMix)) rear.value = savedMix;
+    if (window.chrome?.webview || window.reevedMac) send("rearMix", rear.value);
     rear.onchange = () => {
       localStorage.setItem("rearMix", rear.value);
       send("rearMix", rear.value);
@@ -107,7 +108,7 @@ class SurroundOutput {
     const lead = $("outputLead");
     const saved = localStorage.getItem("outputLead");
     if (["150", "240", "400"].includes(saved)) lead.value = saved;
-    if (window.chrome?.webview) send("outputLead", lead.value);
+    if (window.chrome?.webview || window.reevedMac) send("outputLead", lead.value);
     lead.onchange = () => {
       localStorage.setItem("outputLead", lead.value);
       send("outputLead", lead.value);
@@ -243,7 +244,8 @@ class SurroundOutput {
   }
   render(state) {
     const s = state.surround || {},
-      host = state.platform === "Windows" && state.role === "host";
+      mac = state.platform === "macOS",
+      host = (mac || state.platform === "Windows") && state.role === "host";
     const next = s.channel ?? -1;
     if (next !== this.channel) this.flush();
     if (next !== this.channel) this.inspected = next >= 0 ? next : null;
@@ -251,15 +253,20 @@ class SurroundOutput {
     this.connecting = next >= 0 && s.status !== "Connected";
     this.platform = state.platform;
     $("cinemaHost").hidden = !host;
+    $("routingTitle").textContent = mac ? "Mac sound output" : "Windows sound output";
+    $("soundSettings").textContent = mac ? "Open Sound settings" : "Windows Sound";
+    $("localVideo").hidden = mac;
+    $("cinemaTest").hidden = mac;
     $("spHint").textContent = next >= 0
       ? "This device · " + speakerNames[next] + ". Tap a speaker to see its devices."
       : host
-      ? s.capturing ? "Choose a separate local output if this PC also plays a speaker position." : "Connect each receiver to its speaker position."
+      ? s.capturing ? "Choose a separate local output if this computer also plays a speaker position." : "Connect each receiver to its speaker position."
       : state.role === "guest"
         ? "Choose the speaker position at this device, then connect."
+        : mac ? "Choose Reeved Surround in Sound → Output to start hosting, or join a reeve as a speaker."
         : s.installedEdition
           ? "Select Reeved Surround in the Windows speaker picker to host a reeve and route audio automatically."
-          : "Create a reeve on a Windows PC to route system audio. Other devices join it as speakers.";
+          : "Create a reeve on a Mac or Windows PC to route system audio. Other devices join it as speakers.";
     $("spStatus").textContent = s.status || "Off";
     $("spConnect").disabled = !host && state.role !== "guest";
     $("spConnect").textContent =
@@ -280,7 +287,11 @@ class SurroundOutput {
       ? "Select Reeved Surround in the Windows speaker picker to route audio to this reeve."
       : "Windows is preparing Reeved Surround. If setup requested a restart, restart Windows to finish.";
     $("manualOutputSetup").hidden = !!s.installedEdition;
-    const outputs = s.outputs || [];
+    if (mac) $("pickerHint").textContent = s.installedEndpoint
+      ? "In Sound → Output, choose Reeved Surround. Allow microphone access for its virtual input. Audio goes to joined speakers."
+      : "Install the Reeved package and restart your Mac to register the audio device.";
+    const outputs = mac && s.installedEndpoint
+      ? [{id:"reeved", name:"Reeved Surround"}, ...(s.outputs || [])] : s.outputs || [];
     const picker = $("windowsEndpoint");
     const key = JSON.stringify([outputs, s.endpoint]);
     if (key !== this.endpointKey) {
@@ -291,11 +302,11 @@ class SurroundOutput {
       sink.replaceChildren(new Option("Choose a different output", ""), ...others.map(o => new Option(o.name, o.id)));
       sink.value = others.some(o => o.id === lastSink) ? lastSink : "";
       const selected = s.endpoint || picker.value;
-      picker.replaceChildren(new Option("Choose an output", ""), ...outputs.map(o => new Option(o.name, o.id)));
+      picker.replaceChildren(new Option("Choose an output", ""), ...outputs.filter(o => !mac || o.id === s.endpoint).map(o => new Option(o.name, o.id)));
       picker.value = outputs.some(o => o.id === selected) ? selected : "";
     }
     this.capturing = !!s.capturing;
-    picker.disabled = this.capturing;
+    picker.disabled = mac || this.capturing;
     $("captureOutput").disabled = !this.capturing && !picker.value;
     $("outputLead").disabled = this.capturing;
     $("captureOutput").textContent = this.capturing ? "Stop routing" : "Start routing";
@@ -303,6 +314,7 @@ class SurroundOutput {
       s.outputStatus || "Choose the output your apps will play through. Routing resumes next time you host.";
     $("hostSink").disabled = next >= 0;
     if (this.capturing && next < 0) $("spConnect").disabled = !$("hostSink").value;
+    if (mac && !this.capturing) $("spConnect").disabled = true;
     this.playing = s.playing;
     $("cinemaPlay").textContent = s.playing ? "Pause" : "Play";
     $("cinemaPlay").disabled = this.capturing || !s.file;

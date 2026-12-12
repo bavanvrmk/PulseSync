@@ -16,6 +16,7 @@ cp main.cjs preload.cjs package.json "$resources/app/"
 cp -R ../ui "$resources/app/"
 dotnet publish core -c Release -r "osx-$arch" --self-contained true -o "$resources/core"
 cp "$dist/libReevedAudio.dylib" "$resources/core/"
+"$resources/core/ReevedCore" --test-audio
 node test.cjs "$resources/core/ReevedCore"
 plist="$contents/Info.plist"
 plutil -replace CFBundleIdentifier -string app.pulsesync.studio "$plist"

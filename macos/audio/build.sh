@@ -18,7 +18,7 @@ cp audio/app.reeved.output.plist "$root/LaunchAgents/"
 plutil -lint "$driver/Contents/Info.plist" "$root/LaunchAgents/app.reeved.output.plist"
 cmake -S "$lib" -B "$dist/aspl-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build "$dist/aspl-build" --target libASPL -j 3
-flags=(-std=c++17 -O2 -framework CoreFoundation -framework CoreAudio)
+flags=(-std=c++17 -O2 -framework CoreFoundation -framework CoreAudio -framework AudioToolbox)
 aspl=(-I"$lib/include" "$dist/aspl-build/libASPL.a")
 clang++ "${flags[@]}" audio/Driver.cpp "${aspl[@]}" -bundle -o "$driver/Contents/MacOS/ReevedSurround"
 clang++ "${flags[@]}" audio/Driver.cpp "${aspl[@]}" -DTEST_LOOPBACK -o "$dist/test-driver"

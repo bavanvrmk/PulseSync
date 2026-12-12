@@ -171,7 +171,7 @@
         </div>
         <div id="cinemaHost" hidden>
           <div class="sectionTitle">
-            <h2>Windows sound output</h2>
+            <h2 id="routingTitle">Windows sound output</h2>
             <span id="cinemaFormat"></span>
           </div>
           <div class="card formcard">
@@ -202,7 +202,7 @@
             </details>
             <p id="cinemaMap"></p>
             <button id="cinemaTest">Test speaker positions</button>
-            <details><summary>Local file with delayed video</summary><label for="cinemaDelay">Video and speaker buffer</label>
+            <details id="localVideo"><summary>Local file with delayed video</summary><label for="cinemaDelay">Video and speaker buffer</label>
             <div class="inputrow">
               <select id="cinemaDelay">
                 <option value="500">500 ms</option>
@@ -363,13 +363,13 @@
           </div>
           <dl>
             <dt>Version</dt>
-            <dd>5.4.3</dd>
+            <dd id="appVersion">5.4.3</dd>
             <dt>Platform</dt>
             <dd id="aboutPlatform"></dd>
             <dt>Surround host</dt>
-            <dd>Windows x64 · system output or optional VLC 3 file player</dd>
+            <dd>macOS or Windows · system output. Windows also supports VLC 3 files.</dd>
             <dt>Receivers</dt>
-            <dd>Windows and Android</dd>
+            <dd>Windows, macOS and Android</dd>
             <dt>Reeve discovery</dt>
             <dd>Local network · UDP 45816</dd>
           </dl>
