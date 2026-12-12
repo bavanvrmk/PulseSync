@@ -27,8 +27,8 @@ class RoomHost
                 if (channel != 2) return;
                 byte[] samples = new byte[960];
                 for (int i = 0; i < samples.Length; i++) samples[i] = (byte)(i % 251);
-                wire.Send("D 0 " + (Room.Now + 1000) + " 480");
-                wire.SendSamples(samples);
+                for (int n = 0; n < 200; n++)
+                    wire.SendAudio(0, Room.Now + 1000, samples);
             };
             room.Host("127.0.0.1");
             File.WriteAllText(args[0], room.Port.ToString());

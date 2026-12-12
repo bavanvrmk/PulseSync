@@ -364,7 +364,6 @@ button.transport { min-width:148px; min-height:50px; border-radius:12px; font-si
 .speaker-choice:active svg { color: var(--orange); }
 @media (hover:hover) { .speaker-choice:hover svg { stroke: var(--signal); } }
 @media (prefers-reduced-motion:reduce) { .speaker-choice svg { transition: none; } }
-#channelDetails { margin-block: .5rem 1rem; }
 .front-left { grid-area: 1/1; transform: rotate(-18deg); }
 .center { grid-area: 1/2; }
 .front-right { grid-area: 1/3; transform: rotate(18deg); }
@@ -372,3 +371,71 @@ button.transport { min-width:148px; min-height:50px; border-radius:12px; font-si
 .rear-left { grid-area: 3/1; transform: rotate(18deg); }
 .rear-right { grid-area: 3/3; transform: rotate(-18deg); }
 .listening-seat { grid-area: 2/2; color: var(--line); }
+
+/* A solid speaker is ours. The ring follows inspection independently. */
+.speaker-inspector {
+  display: grid;
+  grid-template-columns: minmax(210px, 300px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.speaker-map .speaker-choice.inspected {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--signal);
+}
+#channelDetails {
+  min-width: 0;
+  margin: 0 0 14px;
+  border-left: 3px solid var(--signal);
+  padding: 4px 0 4px 14px;
+  overflow-wrap: anywhere;
+}
+#channelDetails [role=status] { margin: 0; }
+#channelName { color: var(--ink); font-size: 16px; }
+#channelDevices { list-style: none; margin: 4px 0 0; padding: 0; }
+#channelDevices li + li { margin-top: 4px; }
+#useChannel { margin-top: 10px; font-size: 14px; }
+@media (max-width: 620px) {
+  .speaker-inspector { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .speaker-map { margin-inline: auto; }
+}
+
+#nearbyAlert {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(440px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 16px;
+  background: var(--face);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 10px 32px #18120a28;
+  z-index: 6;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#nearbyAlert.shown { visibility: visible; opacity: 1; pointer-events: auto; }
+#nearbyAlert svg {
+  width: 26px; height: 26px; flex: none; fill: none; stroke: var(--signal);
+  stroke-width: 2; stroke-linecap: round;
+}
+#nearbyAlert [role=status] { margin: 0; flex: 1; min-width: 0; }
+#nearbyName { display: block; color: var(--ink); font-size: 16px; overflow-wrap: anywhere;
+  max-height: 2.9em; overflow: hidden; }
+#nearbyAccess { font-size: 13px; }
+#nearbyDismiss { font: 24px/1 sans-serif; border: none; background: none; width: 44px; padding: 0; }
+@media (max-width: 400px) {
+  #nearbyAlert { gap: 6px; padding-inline: 12px 4px; }
+  #nearbyAlert svg { width: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #nearbyAlert { transform: translateY(-16px) scale(.98);
+    transition: transform 200ms ease-in, opacity 160ms ease-in, visibility 0s 200ms; }
+  #nearbyAlert.shown { transform: none;
+    transition: transform 320ms cubic-bezier(.16,1,.3,1), opacity 200ms ease-out, visibility 0s; }
+}

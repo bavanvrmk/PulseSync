@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-[assembly: AssemblyVersion("5.4.2.0")]
+[assembly: AssemblyVersion("5.4.3.0")]
 namespace Reeved
 {
 sealed class ReleaseUpdate

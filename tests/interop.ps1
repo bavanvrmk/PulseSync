@@ -7,8 +7,10 @@ foreach($name in 'RoomHost','WindowsRoomClient'){
     & $fx /nologo "/out:$work/$name.exe" @common (Get-Item "$PSScriptRoot/$name.cs").FullName
     if($LASTEXITCODE){throw "Failed to compile $name"}
 }
-& javac -encoding UTF-8 -d $work "$repo/android/src/app/pulsesync/studio/Room.java" "$PSScriptRoot/AndroidRoomHost.java" "$PSScriptRoot/RoomClient.java"
+& javac -encoding UTF-8 -d $work "$repo/android/src/app/pulsesync/studio/Room.java" "$PSScriptRoot/AndroidRoomHost.java" "$PSScriptRoot/RoomClient.java" "$repo/android/src/app/pulsesync/studio/SpeakerPlayout.java" "$PSScriptRoot/SpeakerPlayoutTest.java"
 if($LASTEXITCODE){throw 'Java compilation failed'}
+& java -cp $work app.pulsesync.studio.SpeakerPlayoutTest
+if($LASTEXITCODE){throw 'Speaker playout test failed'}
 function AwaitPort($file){
     for($i=0;$i -lt 60;$i++){
         if(Test-Path $file){$port=Get-Content $file -ErrorAction SilentlyContinue;if($port -match '^\d+$'){return $port}}

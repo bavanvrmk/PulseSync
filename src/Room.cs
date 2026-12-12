@@ -116,13 +116,25 @@ sealed class Wire : IDisposable
             throw new IOException("Invalid invite or message.");
         return Encoding.ASCII.GetString(data).TrimEnd('\0');
     }
-    public void SendSamples(byte[] pcm)
+    // Same two authenticated frames and sequence numbers as before. Hand the
+    // complete block to TLS at once, so the receiver needn't wait for a tiny
+    // separate signature record before it can schedule the samples.
+    public void SendAudio(int epoch, long due, byte[] pcm)
     {
-        if (pcm.Length > 96000)
-            throw new IOException("Audio block too large");
-        var tag = Tag(pcm, ++sent, host);
-        stream.Write(pcm, 0, pcm.Length);
-        stream.Write(tag, 0, tag.Length);
+        if (pcm.Length < 2 || pcm.Length > 96000 || (pcm.Length & 1) != 0)
+            throw new IOException("Invalid audio block size");
+        var header = new byte[128];
+        string line = "D " + epoch + " " + due + " " + pcm.Length / 2;
+        Encoding.ASCII.GetBytes(line, 0, line.Length, header, 0);
+        var packet = new byte[192 + pcm.Length];
+        lock (stream)
+        {
+            Buffer.BlockCopy(header, 0, packet, 0, 128);
+            Buffer.BlockCopy(Tag(header, ++sent, host), 0, packet, 128, 32);
+            Buffer.BlockCopy(pcm, 0, packet, 160, pcm.Length);
+            Buffer.BlockCopy(Tag(pcm, ++sent, host), 0, packet, 160 + pcm.Length, 32);
+            stream.Write(packet, 0, packet.Length);
+        }
     }
     public byte[] ReceiveSamples(int count)
     {

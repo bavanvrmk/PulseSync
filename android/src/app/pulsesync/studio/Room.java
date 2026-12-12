@@ -1,7 +1,6 @@
 package app.pulsesync.studio;
 import java.io.*;
 import java.net.*;
-import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
@@ -52,17 +51,21 @@ final class Room implements Closeable {
     }
     static final class Wire implements Closeable {
         final SSLSocket socket;
-        final byte[] key;
         final boolean host;
         final DataInputStream in;
         final OutputStream out;
         byte[] context = new byte[64];
         long sent, received;
+        final Mac tx, rx;
+        final byte[] txIndex = new byte[9], rxIndex = new byte[9];
         Wire(Socket s, byte[] k, boolean h, SSLContext tls) throws Exception {
             socket = (SSLSocket) tls.getSocketFactory().createSocket(s, "reeved.local", s.getPort(), true);
             socket.setUseClientMode(!h);
             socket.setEnabledProtocols(new String[]{"TLSv1.2"});
-            key = k;
+            tx = Mac.getInstance("HmacSHA256");
+            rx = Mac.getInstance("HmacSHA256");
+            tx.init(new SecretKeySpec(k, "HmacSHA256"));
+            rx.init(new SecretKeySpec(k, "HmacSHA256"));
             host = h;
             s.setTcpNoDelay(true);
             socket.setSoTimeout(6000);
@@ -92,11 +95,13 @@ final class Room implements Closeable {
                 send("1");
         }
         byte[] tag(byte[] data, long seq, boolean fromHost) throws GeneralSecurityException {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            // One independent MAC per direction; doFinal resets the keyed state.
+            Mac mac = fromHost == host ? tx : rx;
+            byte[] index = fromHost == host ? txIndex : rxIndex;
+            index[0] = (byte)(fromHost ? 1 : 0);
+            for (int i = 0; i < 8; i++) index[i+1] = (byte)(seq >>> (8 * i));
             mac.update(context);
-            mac.update((byte) (fromHost ? 1 : 0));
-            mac.update(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(seq).array());
+            mac.update(index);
             return mac.doFinal(data);
         }
         synchronized void send(String msg) throws Exception {
@@ -250,6 +255,21 @@ final class Room implements Closeable {
             throw e;
         }
     }
+    // Prefer recent low-RTT samples to a single delayed Wi-Fi reply.
+    static final class ClockFilter {
+        private final long[] delay = new long[8], offsets = new long[8];
+        private int next, count;
+        long sample(long sent, long received, long host) {
+            delay[next] = received - sent;
+            offsets[next] = host - (sent + received) / 2;
+            int best = next;
+            next = (next + 1) % delay.length;
+            count = Math.min(count + 1, delay.length);
+            for (int i = 0; i < count; i++)
+                if (delay[i] < delay[best]) best = i;
+            return offsets[best];
+        }
+    }
     void join(String ip, int port) {
         hostIp = ip;
         hostPort = port;
@@ -265,12 +285,13 @@ final class Room implements Closeable {
                         upstream = w;
                     }
                     boolean calibrated = false;
+                    ClockFilter filter = new ClockFilter();
                     ping.scheduleAtFixedRate(() -> w.safe("T " + now()), 0, 1500, TimeUnit.MILLISECONDS);
                     while (!stopped) {
                         String msg = w.receive();
                         String[] p = msg.split(" ");
                         if (p[0].equals("T") && p.length == 3) {
-                            offset = Long.parseLong(p[2]) - (now() + Long.parseLong(p[1])) / 2;
+                            offset = filter.sample(Long.parseLong(p[1]), now(), Long.parseLong(p[2]));
                             if (!calibrated) {
                                 calibrated = true;
                                 event.notice("Connected to reeve");

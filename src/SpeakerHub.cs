@@ -66,7 +66,8 @@ sealed class SpeakerHub : IDisposable
                 .ToArray();
         }
     }
-    public static byte[][] Split(short[] samples, int channels, ref double bass)
+    public enum RearMix { Difference, Music, Mirror }
+    public static byte[][] Split(short[] samples, int channels, ref double bass, RearMix rear = RearMix.Difference)
     {
         int frames = samples.Length / channels;
         var output = Enumerable.Range(0, 6)
@@ -83,8 +84,13 @@ sealed class SpeakerHub : IDisposable
             Put(output[1], f, r);
             Put(output[2], f, channels == 6 ? samples[i + 4] : center);
             Put(output[3], f, channels == 6 ? samples[i + 5] : (int)bass);
-            Put(output[4], f, channels == 6 ? samples[i + 2] : difference);
-            Put(output[5], f, channels == 6 ? samples[i + 3] : -difference);
+            // Difference alone cancels identical L/R content. Music blends
+            // half of each direct signal back in without exceeding full scale.
+            int left = difference, right = -difference;
+            if (rear == RearMix.Music) { left = (l + difference) / 2; right = (r - difference) / 2; }
+            if (rear == RearMix.Mirror) { left = l; right = r; }
+            Put(output[4], f, channels == 6 ? samples[i + 2] : left);
+            Put(output[5], f, channels == 6 ? samples[i + 3] : right);
         }
         return output;
     }
@@ -93,13 +99,13 @@ sealed class SpeakerHub : IDisposable
         dest[2 * frame] = (byte)value;
         dest[2 * frame + 1] = (byte)(value >> 8);
     }
-    public void Audio(short[] pcm, int channels, long due)
+    public void Audio(short[] pcm, int channels, long due, RearMix rear = RearMix.Difference)
     {
         lock (gate)
         {
             if (closed || (sinks.Count == 0 && Room.Now > Interlocked.Read(ref monitorUntil)))
                 return;
-            var block = new Block { Due = due, Epoch = epoch, Channels = Split(pcm, channels, ref low) };
+            var block = new Block { Due = due, Epoch = epoch, Channels = Split(pcm, channels, ref low, rear) };
             if (Room.Now <= Interlocked.Read(ref monitorUntil))
             {
                 Volatile.Write(ref history[cursor & 255], block);
@@ -166,8 +172,7 @@ sealed class SpeakerHub : IDisposable
                     continue;
                 }
                 byte[] pcm = block.Channels[channel];
-                wire.Send("D " + block.Epoch + " " + block.Due + " " + pcm.Length / 2);
-                wire.SendSamples(pcm);
+                wire.SendAudio(block.Epoch, block.Due, pcm);
             }
         }
         finally

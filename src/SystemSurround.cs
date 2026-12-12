@@ -98,7 +98,28 @@ sealed class SystemSurround : IDisposable
 {
     readonly object gate = new object();
     readonly SpeakerHub hub;
-    WasapiLoopbackCapture capture;
+    // Event-driven loopback is supported from Windows 10 1703. Let the
+    // engine wake us per mix period, with extra capacity for scheduling stalls.
+    static bool CanUseEvents()
+    {
+        int build;
+        return int.TryParse(Convert.ToString(Microsoft.Win32.Registry.GetValue(
+            @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+            "CurrentBuildNumber", "")), out build) && build >= 15063;
+    }
+    sealed class LiveCapture : WasapiCapture
+    {
+        public LiveCapture(MMDevice endpoint, bool events) : base(endpoint, events, events ? 80 : 30) {}
+        protected override AudioClientStreamFlags GetAudioClientStreamFlags()
+        {
+            return base.GetAudioClientStreamFlags() | AudioClientStreamFlags.Loopback;
+        }
+    }
+    LiveCapture capture;
+    readonly short[] packet;
+    readonly int lead;
+    public volatile SpeakerHub.RearMix Rear = SpeakerHub.RearMix.Music;
+    int pending;
     MMDevice device;
     readonly EndpointPcm converter;
     readonly Action<Exception> stopped;
@@ -109,9 +130,10 @@ sealed class SystemSurround : IDisposable
     }
     long anchor, frames;
     public readonly string Description;
-    public SystemSurround(string id, SpeakerHub hub, Action<Exception> stopped)
+    public SystemSurround(string id, SpeakerHub hub, Action<Exception> stopped, int leadMs = 240)
     {
         this.hub = hub;
+        lead = leadMs;
         this.stopped = stopped;
         try
         {
@@ -122,7 +144,8 @@ sealed class SystemSurround : IDisposable
             using (var client = device.AudioClient) format = client.MixFormat;
             converter = new EndpointPcm(format);
             Description = device.FriendlyName + " · " + format.Channels + " ch · " + format.SampleRate + " Hz";
-            capture = new WasapiLoopbackCapture(device);
+            packet = new short[480 * converter.Outputs];
+            capture = new LiveCapture(device, CanUseEvents());
             capture.DataAvailable += Receive;
             capture.RecordingStopped += Stopped;
             capture.StartRecording();
@@ -142,20 +165,27 @@ sealed class SystemSurround : IDisposable
             int channels = converter.Outputs;
             long now = Room.Now;
             long due = anchor + frames / 48;
-            if (anchor == 0 || Math.Abs(due - now - 350) > 120)
+            if (anchor == 0 || Math.Abs(due - now - lead) > 120)
             {
-                anchor = now + 350;
+                // A silent endpoint can stop producing callbacks. Keep queued
+                // pre-silence audio intact instead of flushing every receiver.
+                if (anchor == 0 || due > now + lead) hub.Reset();
+                anchor = now + lead;
                 frames = 0;
-                hub.Reset();
+                pending = 0;
             }
             for (int pos = 0; pos < pcm.Length;)
             {
-                int count = Math.Min(2400 * channels, pcm.Length - pos);
-                var block = new short[count];
-                Array.Copy(pcm, pos, block, 0, count);
-                hub.Audio(block, channels, anchor + frames / 48);
-                frames += count / channels;
+                int count = Math.Min(packet.Length - pending, pcm.Length - pos);
+                Array.Copy(pcm, pos, packet, pending, count);
+                pending += count;
                 pos += count;
+                if (pending != packet.Length) continue;
+                // Split consumes the scratch buffer synchronously. A 10 ms
+                // mono block with both tags is 1152 bytes before TLS.
+                hub.Audio(packet, channels, anchor + frames / 48, Rear);
+                frames += 480;
+                pending = 0;
             }
         }
     }

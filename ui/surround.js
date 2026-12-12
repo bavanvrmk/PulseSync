@@ -29,7 +29,14 @@ class SurroundOutput {
       button.onclick = () => {
         this.inspected = channel;
         if (this.channel < 0 && !this.count(channel)) this.selectChannel(channel);
-        this.drawMap();
+        else this.drawMap();
+        // Keep the inspected device list above the floating dock on short screens.
+        const details = $("channelDetails");
+        const bounds = details.getBoundingClientRect();
+        const dock = document.querySelector("nav").getBoundingClientRect();
+        if (bounds.bottom > dock.top - 8 || bounds.top < 0)
+          details.scrollIntoView({block: "nearest", behavior:
+            matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
       };
       button.onkeydown = e => {
         const step = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}[e.key];
@@ -38,7 +45,19 @@ class SurroundOutput {
         this.positions[(this.positions.indexOf(button) + step + 6) % 6].focus();
       };
     }
-    $("useChannel").onclick = () => { if (this.channel < 0 && this.inspected !== null) this.selectChannel(this.inspected); };
+    $("useChannel").onclick = () => {
+      const channel = this.inspected;
+      if (channel === null || channel === this.channel || this.connecting) return;
+      this.selectChannel(channel);
+      if (this.channel >= 0) {
+        // Only this explicit action may replace a live stream. Native Listen
+        // closes the old speaker before opening the selected channel.
+        this.connecting = true;
+        $("useChannel").disabled = true;
+        this.flush();
+        send("speaker", String(channel));
+      }
+    };
     $("spConnect").onclick = async () => {
       if (this.channel >= 0) {
         this.flush();
@@ -77,6 +96,22 @@ class SurroundOutput {
       };
     }
     $("hostSink").onchange = () => { $("spConnect").disabled = !$("hostSink").value; };
+    const rear = $("rearMix");
+    const savedMix = localStorage.getItem("rearMix");
+    if (["music", "mirror", "difference"].includes(savedMix)) rear.value = savedMix;
+    if (window.chrome?.webview) send("rearMix", rear.value);
+    rear.onchange = () => {
+      localStorage.setItem("rearMix", rear.value);
+      send("rearMix", rear.value);
+    };
+    const lead = $("outputLead");
+    const saved = localStorage.getItem("outputLead");
+    if (["150", "240", "400"].includes(saved)) lead.value = saved;
+    if (window.chrome?.webview) send("outputLead", lead.value);
+    lead.onchange = () => {
+      localStorage.setItem("outputLead", lead.value);
+      send("outputLead", lead.value);
+    };
     $("refreshOutputs").onclick = () => send("listOutputs");
     $("soundSettings").onclick = () => send("soundSettings");
     $("installCable").onclick = () => send("installCable");
@@ -105,19 +140,32 @@ class SurroundOutput {
     for (const button of this.positions) {
       const channel = Number(button.dataset.channel), count = this.count(channel);
       button.classList.toggle("occupied", count > 0);
+      button.classList.toggle("inspected", channel === this.inspected);
+      button.setAttribute("aria-controls", "channelDetails");
+      button.setAttribute("aria-expanded", String(channel === this.inspected));
       button.setAttribute("aria-pressed", String(channel === mine));
       button.setAttribute("aria-label", speakerNames[channel] + (channel === mine ? ", this device" : "") +
         (count ? ", " + count + " connected" : ", no connected speakers"));
     }
     $("channelDetails").hidden = this.inspected === null;
     if (this.inspected === null) return;
-    const names = this.occupants.filter(d => d.channel === this.inspected)
-      .map(d => (d.id === workspace.id ? "This device · " : "") + d.platform + " · " + d.id.slice(-6).toUpperCase());
-    const unknown = this.count(this.inspected) - names.length;
+    const channel = this.inspected;
+    const names = this.occupants.filter(d => d.channel === channel)
+      .map(d => (d.id === workspace.id ? "This device · " : "") +
+        d.platform + " · " + d.id.slice(-6).toUpperCase());
+    const unknown = this.count(channel) - names.length;
     if (unknown) names.push(unknown + " unidentified " + (unknown === 1 ? "device" : "devices"));
-    const text = speakerNames[this.inspected] + " — " + (names.join(", ") || "No connected speakers");
-    if ($("channelDevices").textContent !== text) $("channelDevices").textContent = text;
-    $("useChannel").hidden = this.channel >= 0 || this.inspected === mine;
+    if (!names.length) names.push("No connected speakers");
+    const key = JSON.stringify([channel, names]);
+    if (key !== this.detailKey) {
+      this.detailKey = key;
+      $("channelName").textContent = speakerNames[channel];
+      $("channelDevices").replaceChildren(...names.map(name => element("li", "", name)));
+    }
+    const use = $("useChannel");
+    use.hidden = channel === mine;
+    use.disabled = !!this.connecting;
+    use.textContent = this.channel >= 0 ? "Switch to " + speakerNames[channel] : "Use this position";
   }
   flush() {
     for (const node of this.nodes) {
@@ -198,10 +246,14 @@ class SurroundOutput {
       host = state.platform === "Windows" && state.role === "host";
     const next = s.channel ?? -1;
     if (next !== this.channel) this.flush();
+    if (next !== this.channel) this.inspected = next >= 0 ? next : null;
     this.channel = next;
+    this.connecting = next >= 0 && s.status !== "Connected";
     this.platform = state.platform;
     $("cinemaHost").hidden = !host;
-    $("spHint").textContent = host
+    $("spHint").textContent = next >= 0
+      ? "This device · " + speakerNames[next] + ". Tap a speaker to see its devices."
+      : host
       ? s.capturing ? "Choose a separate local output if this PC also plays a speaker position." : "Connect each receiver to its speaker position."
       : state.role === "guest"
         ? "Choose the speaker position at this device, then connect."
@@ -217,7 +269,9 @@ class SurroundOutput {
         ? Math.floor((s.rendered ?? this.frames) / 48000) +
           " seconds of audio · " +
           (s.late ?? this.late) +
-          " late blocks"
+          " late blocks" +
+          (s.underruns == null ? "" : " · " + s.underruns + " output underruns · " +
+            s.bufferMs + " ms output buffer")
         : "";
     $("hostSinkRow").hidden = !(host && s.capturing);
     if (!host) { this.capturing = false; return; }
@@ -243,6 +297,7 @@ class SurroundOutput {
     this.capturing = !!s.capturing;
     picker.disabled = this.capturing;
     $("captureOutput").disabled = !this.capturing && !picker.value;
+    $("outputLead").disabled = this.capturing;
     $("captureOutput").textContent = this.capturing ? "Stop routing" : "Start routing";
     $("outputStatus").textContent = this.capturing ? "Routing from " + s.outputStatus :
       s.outputStatus || "Choose the output your apps will play through. Routing resumes next time you host.";

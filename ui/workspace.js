@@ -152,7 +152,8 @@ class Workspace {
     this.drawSpeakers();
   }
   drawSpeakers() {
-    if (tab !== "surround" || document.hidden) return;
+    // Maintain the roster even while another tab or Activity is visible.
+    // Only the DOM work in drawMap needs to wait until the map is on screen.
     surround.occupants = [...this.speakerRoster.values()].filter(d => d.id !== this.id);
     if (state.surround?.status === "Connected")
       surround.occupants.push({...this.deviceConfig(), channel:state.surround.channel});
@@ -192,6 +193,16 @@ class Workspace {
     if (op !== "device") return false;
     if (!validDevice(id) || !this.validConfig(ch, trim)) return true;
     const fresh = this.members.get(peer)?.id !== id;
+    // A reconnect can announce the same device before the old socket closes.
+    // Its delayed departure must not erase the replacement speaker.
+    if (fresh) {
+      for (const [other, member] of this.members) {
+        if (other !== peer && member.id === id) {
+          this.members.delete(other);
+          this.setSpeaker(other, {}, -1);
+        }
+      }
+    }
     this.members.set(peer, {
       id,
       channel: +ch,

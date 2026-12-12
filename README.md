@@ -32,6 +32,8 @@ Playback on Windows shows the peak of the default multimedia output, including o
 3. Start media in each player so the operating system can discover it. Select the sources to control on each device. The single **Play all / Pause all** button sends a scheduled command to selected sources throughout the reeve.
 4. Choose **Leave reeve** to disconnect. Closing the host ends the reeve.
 
+While you’re using local playback, a new nearby reeve appears in a temporary banner. Tap **Join** to connect or enter its private code. If several appear, **View** opens the list. Dismiss the banner to keep listening locally. You can always return to **Reeves**. The banner stays off while hosting, joining or connected.
+
 Discovery uses UDP port 45816 and authenticated playback messages use a host-assigned TCP port. Allow the Windows app on the private network if Windows Firewall prompts. Guest Wi-Fi with client isolation can prevent devices from discovering or reaching one another. Update all devices to 5.4 or later. Control messages and surround audio use TLS. UDP discovery remains visible on the LAN. On Windows, **Reeves → Use a direct invite** connects to a compatible host by address and key.
 
 ## Watch YouTube together

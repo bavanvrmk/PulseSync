@@ -39,13 +39,15 @@ public class RoomClient {
                     speaker.socket.getSession().getPeerCertificates()[0].getPublicKey();
                 if (identity.getModulus().bitLength() < 2048)
                     throw new AssertionError("Windows TLS host identity must use RSA-2048 or stronger");
-                String[] header = speaker.receive().split(" ");
-                long lead = Long.parseLong(header[2]) - room.clock();
-                byte[] samples = speaker.samples(Integer.parseInt(header[3]));
-                if (!"D".equals(header[0]) || samples.length != 960 || lead < 400 || lead > 1200)
-                    throw new AssertionError("Speaker packet or deadline changed");
-                for (int i = 0; i < samples.length; i++)
-                    if (samples[i] != (byte)(i % 251)) throw new AssertionError("PCM mismatch");
+                for (int block = 0; block < 200; block++) {
+                    String[] header = speaker.receive().split(" ");
+                    long lead = Long.parseLong(header[2]) - room.clock();
+                    byte[] samples = speaker.samples(Integer.parseInt(header[3]));
+                    if (!"D".equals(header[0]) || samples.length != 960 || lead < 400 || lead > 1200)
+                        throw new AssertionError("Speaker packet or deadline changed");
+                    for (int i = 0; i < samples.length; i++)
+                        if (samples[i] != (byte)(i % 251)) throw new AssertionError("PCM mismatch");
+                }
             }
             room.command(true);
             room.video(false, "watch");

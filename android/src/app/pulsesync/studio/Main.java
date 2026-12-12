@@ -225,7 +225,9 @@ public final class Main extends Activity {
         emit(obj("type", "state", "scope", scope, "role", role, "label", name, "privateHost", !code.isEmpty(), "note",
             note, "count", members, "platform", "Android", "systemDark", (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES, "surround",
             obj("channel", speakerChannel, "status", speakerStatus, "rendered",
-                speaker == null ? 0 : speaker.rendered, "late", speaker == null ? 0 : speaker.late),
+                speaker == null ? 0 : speaker.audio.rendered, "late", speaker == null ? 0 : speaker.audio.late,
+                "underruns", speaker == null ? 0 : speaker.underruns,
+                "bufferMs", speaker == null ? 0 : speaker.bufferMs),
             "permission", allowed, "clock", room == null ? Room.now() : room.clock(), "playing",
             role.equals("local") || requested == null ? play : requested, "rooms", rooms, "sources",
             sources));

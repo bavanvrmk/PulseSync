@@ -31,6 +31,8 @@ sealed class Studio
     SpeakerHub speakerHub;
     VlcSurround cinema;
     SystemSurround systemOutput;
+    int outputLead = 240;
+    SpeakerHub.RearMix rear = SpeakerHub.RearMix.Music;
     readonly bool installedEdition = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ReevedEndpoint.exe"));
     string installedOutput;
     bool pickerSelected, automaticRoute, defaultPrivate;
@@ -355,7 +357,7 @@ sealed class Studio
                 StopOutput();
                 endpointError = err.Message;
                 State();
-            }));
+            }), outputLead) { Rear = rear };
             if (remember) File.WriteAllText(OutputPreference, id);
         }
         catch (Exception err) { StopOutput(); endpointError = err.GetBaseException().Message; }
@@ -627,6 +629,18 @@ sealed class Studio
         case "listOutputs":
             if (speakerHub != null) endpoints = RenderEndpoint.List();
             State();
+            break;
+        case "rearMix":
+            if (value == "mirror") rear = SpeakerHub.RearMix.Mirror;
+            else if (value == "music") rear = SpeakerHub.RearMix.Music;
+            else if (value == "difference") rear = SpeakerHub.RearMix.Difference;
+            else break;
+            if (systemOutput != null) systemOutput.Rear = rear;
+            break;
+        case "outputLead":
+            int lead;
+            if (systemOutput == null && int.TryParse(value, out lead) &&
+                (lead == 150 || lead == 240 || lead == 400)) outputLead = lead;
             break;
         case "startOutput":
             automaticRoute = false;

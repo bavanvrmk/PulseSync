@@ -26,6 +26,18 @@ class EndpointTest
         var split = SpeakerHub.Split(pcm, 6, ref bass);
         Require(split.Select(x => BitConverter.ToInt16(x, 0)).SequenceEqual(signal.Select(x => (short)(x * 32768))),
                 "All six Windows speaker positions arrive at their assigned receiver channels.");
+        var centered = new short[] { 12000, 12000 };
+        var music = SpeakerHub.Split(centered, 2, ref bass, SpeakerHub.RearMix.Music);
+        Require(BitConverter.ToInt16(music[4], 0) == 6000 && BitConverter.ToInt16(music[5], 0) == 6000,
+                "Music keeps centered stereo material audible in both surrounds.");
+        var mirror = SpeakerHub.Split(new short[] { -32768, 32767 }, 2, ref bass, SpeakerHub.RearMix.Mirror);
+        Require(BitConverter.ToInt16(mirror[4], 0) == -32768 && BitConverter.ToInt16(mirror[5], 0) == 32767,
+                "Mirror preserves both full-scale stereo channels.");
+        Require(BitConverter.ToInt16(SpeakerHub.Split(centered, 2, ref bass)[4], 0) == 0,
+                "Difference mode retains the original cancellation.");
+        foreach (SpeakerHub.RearMix mode in Enum.GetValues(typeof(SpeakerHub.RearMix)))
+            Require(SpeakerHub.Split(pcm, 6, ref bass, mode).Zip(split, (a,b) => a.SequenceEqual(b)).All(v => v),
+                    mode + " leaves discrete 5.1 unchanged.");
         // WAVEFORMATEXTENSIBLE stores the public Windows channel mask at byte 20.
         IntPtr ptr = WaveFormat.MarshalToPtr(new WaveFormatExtensible(48000, 32, 8));
         try

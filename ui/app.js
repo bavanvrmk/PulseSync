@@ -49,6 +49,7 @@ function receive(data) {
   }
   if (data.type === "windowVisibility") {
     windowMinimized = data.minimized;
+    nearby.sync();
     updatePlayerVisibility();
     return;
   }
@@ -63,6 +64,7 @@ function receive(data) {
       (state.role === "joining" && data.role === "guest");
     const themeChanged = state.systemDark !== data.systemDark;
     state = data;
+    nearby.update(data);
     if (themeChanged) workspace.applyTheme();
     offset = data.clock - performance.now();
     if (changed) {
@@ -230,10 +232,7 @@ function render() {
       const join = element("button", "", "Join reeve");
       join.setAttribute("aria-label", "Join reeve: " + r.name);
       join.disabled = state.role !== "local";
-      join.onclick = () => {
-        if (r.locked) promptDialog(r);
-        else post("join", r.id, { code: "" });
-      };
+      join.onclick = () => joinNearby(r);
       row(
         list,
         r.locked
@@ -274,6 +273,102 @@ function render() {
     }
   }
 }
+function joinNearby(room) {
+  if (state.role !== "local") return;
+  const current = state.rooms.find(r => r.id === room.id && r.name === room.name);
+  if (!current) return;
+  nearby.clear();
+  if (current.locked) promptDialog(current);
+  else post("join", current.id, {code: ""});
+}
+
+// Discovery refreshes the same listing every few seconds. The host ID lives
+// longer than a reeve, so include its generated name in the deduplication key.
+class NearbyAlert {
+  constructor() {
+    this.seen = new Map();
+    this.pending = new Map();
+    this.box = $("nearbyAlert");
+    $("nearbyJoin").onclick = () => {
+      if (this.pending.size > 1) {
+        this.clear();
+        tabs("sessions");
+      } else if (this.pending.size) joinNearby(this.pending.values().next().value);
+    };
+    $("nearbyDismiss").onclick = () => this.clear();
+    this.box.onfocusin = () => clearTimeout(this.timer);
+    this.box.onfocusout = () => this.arm();
+    this.box.onpointerenter = e => {
+      if (e.pointerType === "mouse") clearTimeout(this.timer);
+    };
+    this.box.onpointerleave = () => this.arm();
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !this.box.inert) this.clear();
+    });
+    document.addEventListener("visibilitychange", () => {
+      this.sync();
+      if (!document.hidden) workspace.drawSpeakers();
+    });
+    document.addEventListener("close", () => this.sync(), true);
+  }
+  arm() {
+    clearTimeout(this.timer);
+    if (!this.box.inert) this.timer = setTimeout(() => {
+      if (!this.box.contains(document.activeElement)) this.clear();
+    }, 9000);
+  }
+  clear() {
+    this.pending.clear();
+    this.sync();
+  }
+  update(data) {
+    const stamp = performance.now();
+    const live = new Set();
+    for (const room of data.rooms) {
+      const key = JSON.stringify([room.id, room.name]);
+      live.add(key);
+      if (data.role === "local" && this.initialized && !this.seen.has(key))
+        this.pending.set(key, room);
+      if (this.pending.has(key)) this.pending.set(key, room);
+      this.seen.set(key, stamp);
+    }
+    this.initialized = true;
+    for (const key of this.pending.keys())
+      if (!live.has(key) || data.role !== "local") this.pending.delete(key);
+    // Tolerate a missed discovery cycle without nagging after Wi-Fi hiccups.
+    for (const [key, last] of this.seen)
+      if (stamp - last > 60000) this.seen.delete(key);
+    this.sync();
+  }
+  sync() {
+    const count = this.pending.size;
+    const show = count && state.role === "local" && !document.hidden &&
+      !windowMinimized && !document.querySelector("dialog[open]");
+    if (!show) {
+      if (this.current == null) return;
+      clearTimeout(this.timer);
+      this.current = null;
+      this.box.inert = true;
+      this.box.setAttribute("aria-hidden", "true");
+      this.box.classList.remove("shown");
+      return;
+    }
+    const room = this.pending.values().next().value;
+    const key = JSON.stringify([room.id, room.name, room.locked, count]);
+    if (key === this.current) return;
+    this.current = key;
+    this.box.inert = false;
+    this.box.removeAttribute("aria-hidden");
+    $("nearbyName").textContent = count > 1 ? count + " nearby reeves" : room.name;
+    $("nearbyAccess").textContent = count > 1 ? "Choose a reeve to join" :
+      room.locked ? "Nearby · Private code required" : "Nearby · Public reeve";
+    $("nearbyJoin").textContent = count > 1 ? "View" : "Join";
+    this.box.classList.add("shown");
+    this.arm();
+  }
+}
+const nearby = new NearbyAlert();
+
 function promptDialog(room) {
   dialogAction = room;
   $("dialogTitle").textContent = room ? "Join " + room.name : "Create a reeve";
@@ -285,13 +380,24 @@ function promptDialog(room) {
   $("private").checked = workspace.settings.private;
   $("pin").value = "";
   $("pin").required = !!room;
+  $("confirm").disabled = false;
   $("confirm").textContent = room ? "Join reeve" : "Create reeve";
   $("modal").showModal();
+  nearby.sync();
 }
 $("dialogForm").onsubmit = (e) => {
   e.preventDefault();
-  if (dialogAction)
-    post("join", dialogAction.id, { code: $("pin").value.trim() });
+  if (dialogAction) {
+    const stillAvailable = state.role === "local" && state.rooms.some(r =>
+      r.id === dialogAction.id && r.name === dialogAction.name && r.locked);
+    if (stillAvailable) post("join", dialogAction.id, { code: $("pin").value.trim() });
+    else {
+      $("pin").value = "";
+      $("dialogHint").textContent = "This reeve is no longer available. Close and choose another reeve.";
+      $("confirm").disabled = true;
+      return;
+    }
+  }
   else post("host", $("private").checked ? "private" : "public");
   $("pin").value = "";
   $("modal").close();
