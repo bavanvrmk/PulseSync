@@ -19,6 +19,14 @@
     />
     <link rel="stylesheet" href="site.css" />
     <script src="site.js" defer></script>
+    <script src="soundstage.js" defer></script>
+    <noscript>
+      <style>
+        .sound-story { min-height: 0 }
+        .sound-sticky { display: block; position: static; min-height: 0 }
+        .sound-stage { display: none }
+      </style>
+    </noscript>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -70,29 +78,53 @@
         </div>
       </section>
       <section class="dark" id="listen">
-        <div class="wrap spread">
-          <div class="copy">
-            <p class="kicker">SURROUND MODE</p>
-            <h2>A place for<br />every speaker.</h2>
-            <p>
-              Select Reeved Surround in the Windows speaker picker. Join the
-              same reeve on your other devices and give each one a channel.
-            </p>
-            <p class="demo-hint">
-              Explore the six positions on the map
-              <span aria-hidden="true">↗</span>
-            </p>
-          </div>
-          <div class="desk">
-            <div class="desk-head">
-              <strong>Speaker layout</strong><span>5.1 CHANNELS</span>
+        <div class="sound-story">
+          <div class="sound-sticky wrap">
+            <div class="sound-copy">
+              <p class="kicker">SURROUND MODE</p>
+              <h2>From one output <br />to every speaker.</h2>
+              <ol class="route-steps">
+                <li>
+                  <b>Select your output.</b
+                  ><span
+                    >Choose Reeved Surround in the Windows speaker picker.</span
+                  >
+                </li>
+                <li>
+                  <b>Place the speakers.</b
+                  ><span
+                    >Join the reeve on each receiver and assign its
+                    channel.</span
+                  >
+                </li>
+                <li>
+                  <b>Follow the signal.</b
+                  ><span
+                    >Each device plays its part. Select a channel to trace its
+                    route.</span
+                  >
+                </li>
+              </ol>
             </div>
-            <div id="map" aria-label="Interactive surround layout" role="group">
-              <span class="listener" aria-hidden="true"></span>
-            </div>
-            <div class="meterline">
-              <span id="reading" aria-live="polite">Front left</span
-              ><span class="channel-indicator" aria-hidden="true"></span>
+            <div class="sound-stage">
+              <canvas
+                id="room-scene"
+                width="720"
+                height="540"
+                role="img"
+                aria-label="Windows host routing audio to a six-channel surround layout. Front left selected."
+              ></canvas>
+              <div class="channel-selector">
+                <div class="channel-caption">
+                  <span>5.1 SURROUND</span
+                  ><strong id="reading" aria-live="polite">Front left</strong>
+                </div>
+                <div
+                  id="map"
+                  role="group"
+                  aria-label="Select a surround channel"
+                ></div>
+              </div>
             </div>
           </div>
         </div>
@@ -289,14 +321,36 @@
         </div>
       </section>
     </main>
-    <footer class="wrap">
-      <a class="brand" href="#main"
-        ><img src="mark.svg" width="26" height="26" alt="" />Reeved</a
-      ><a href="https://github.com/bavanvrmk/Reeved/releases/tag/v5.4.2"
-        >Release notes ↗</a
-      ><a href="https://github.com/bavanvrmk/Reeved/blob/main/docs/surround.md"
-        >Setup guide ↗</a
-      >
+    <footer class="outro">
+      <div class="wrap">
+        <a class="signature" href="#main" aria-label="Reeved, back to top">
+          <svg class="signature-mark" viewBox="0 0 148 144" aria-hidden="true">
+            <path
+              d="M18 82v20 M38 62v56 M58 46v88 M78 66v48 M98 78v24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="12.8"
+              stroke-linecap="round"
+            />
+            <circle
+              class="signature-dot"
+              cx="0"
+              cy="0"
+              r="6.4"
+              transform="translate(130 128)"
+            />
+          </svg>
+          <span class="signature-word">Reeved</span>
+        </a>
+        <nav aria-label="Footer">
+          <a href="https://github.com/bavanvrmk/Reeved/releases/tag/v5.4.2"
+            >Release notes ↗</a
+          ><a
+            href="https://github.com/bavanvrmk/Reeved/blob/main/docs/surround.md"
+            >Setup guide ↗</a
+          >
+        </nav>
+      </div>
     </footer>
   </body>
 </html>
