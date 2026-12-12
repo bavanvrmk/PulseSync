@@ -167,8 +167,8 @@ function render() {
     state.count + " device" + (state.count === 1 ? "" : "s");
   $("roomSub").textContent =
     state.role === "host"
-      ? state.code
-        ? "Private · " + state.code.match(/.{1,4}/g).join("-")
+      ? state.privateHost
+        ? "Private · code required"
         : "Public · visible on your LAN"
       : state.role === "guest"
         ? "Connected on your LAN"
@@ -176,9 +176,9 @@ function render() {
           ? "Connecting…"
           : "Local playback";
   $("hostBtn").hidden =
-    state.role !== "local" && !(state.role === "host" && state.code);
+    state.role !== "local" && !(state.role === "host" && state.privateHost);
   $("hostBtn").textContent =
-    state.role === "host" ? "Copy code" : "Create a reeve";
+    state.role === "host" ? "Show reeve code" : "Create a reeve";
   $("leave").hidden = state.role === "local";
   $("notice").textContent = state.note;
   $("permission").hidden = state.permission;
@@ -269,7 +269,7 @@ function promptDialog(room) {
   $("dialogTitle").textContent = room ? "Join " + room.name : "Create a reeve";
   $("dialogHint").textContent = room
     ? "Enter the code shown on the host device."
-    : "Devices on your local network will find this reeve automatically.";
+    : "Nearby devices can join a public reeve and control playback. Require a code to choose who joins. Use a trusted network for shared audio.";
   $("privacy").hidden = !!room;
   $("codeLabel").hidden = !room;
   $("private").checked = workspace.settings.private;
@@ -283,11 +283,13 @@ $("dialogForm").onsubmit = (e) => {
   if (dialogAction)
     post("join", dialogAction.id, { code: $("pin").value.trim() });
   else post("host", $("private").checked ? "private" : "public");
+  $("pin").value = "";
   $("modal").close();
 };
+$("modal").addEventListener("close", () => { $("pin").value = ""; });
 $("cancel").onclick = () => $("modal").close();
 $("hostBtn").onclick = () =>
-  state.role === "host" ? post("copy") : promptDialog(null);
+  state.role === "host" ? post("showInvite") : promptDialog(null);
 $("toggle").onclick = () => {
   if (performance.now() < busyUntil) return;
   busyUntil = performance.now() + 450;

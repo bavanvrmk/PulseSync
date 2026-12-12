@@ -22,7 +22,7 @@ Answer the release form for the Android binary actually submitted. Windows-only 
 
 ## Reviewer instructions to accompany the test build
 
-1. Install the Windows host and Android receiver on the same trusted LAN. On Windows, create a private reeve and record the displayed code. Join it from Android under Reeves.
+1. Install the Windows host and Android receiver on the same trusted LAN. On Windows, create a private reeve and select **Show reeve code**. Join it from Android under Reeves.
 2. Assign Front left on Android and connect the speaker. Play an original test tone on Windows through the configured output. Verify sound, output level, background service notification and disconnect behavior.
 3. On Android, try Playback with optional audio and notification access declined. Enable each separately to verify its respective feature and revoke it afterward.
 4. In YouTube, open an embeddable rights-cleared test video on the participating devices. Check visible playback, buffering, leaving the tab, minimizing the Windows app and backgrounding Android. Stop or leave the reeve at the end.

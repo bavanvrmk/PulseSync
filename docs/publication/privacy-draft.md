@@ -6,7 +6,7 @@
 
 Reeved uses Windows or Android media session information to show available players, display their playback state and send the play or pause command you choose. On Android you can grant notification access in system settings so the app can access active media sessions. You can continue using the reeve features without enabling this access.
 
-When hosting, the app advertises the host name or device model, LAN reeve information and access mode to nearby devices. Public reeves allow nearby participants to join. A private reeve requires its code. Joined devices exchange timing and playback commands, a generated device identifier, platform, speaker assignment and timing adjustments. A shared YouTube queue includes its video identifiers. Reeve participants can see relevant shared reeve information.
+When hosting, the app advertises a fresh, randomly generated reeve name, LAN reeve information and access mode to nearby devices. Public reeves allow nearby participants to join. A private reeve requires its code. Joined devices exchange timing and playback commands, a generated device identifier, platform, speaker assignment and timing adjustments. A shared YouTube queue includes its video identifiers. Reeve participants can see relevant shared reeve information.
 
 When you route a Windows output or open a local file in the surround player, the host sends audio samples to the connected speakers. Any application playing through the selected output can be heard by those speakers. A reeve code controls who joins. The current reeve protocol authenticates messages and sends them without encryption. Use a network you trust. You can stop routing, switch the system output away when using automatic routing, disconnect a speaker or leave the reeve.
 

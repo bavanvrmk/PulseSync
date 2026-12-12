@@ -347,7 +347,7 @@
             playback requires an internet connection.
           </p>
           <details><summary>Privacy and data use</summary>
-            <p>Nearby devices can see a hosting computer’s name or Android model and its reeve access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
+            <p>Nearby devices can see a randomly generated reeve name and its reeve access setting. Joined devices exchange playback commands, video and playlist IDs, device identifiers, speaker positions and timing. Surround sends audio from the selected host output to the connected speakers, including audio from other apps using that output.</p>
             <p>A private code controls admission. Reeve traffic is authenticated and travels without encryption. Use a trusted network. Stop routing or leave the reeve to end audio sharing.</p>
             <p>The Android visualizer requests audio permission to measure output levels. Optional notification access lets Reeved control active media sessions. Revoke these permissions in Android Settings. The room placement tool processes the selected photo on the host. Applying positions shares the estimated coordinates and channel assignments.</p>
             <p>This device stores preferences, a generated device ID, playlists and presets until you remove them or clear the app data. YouTube receives video or playlist requests and connection information, including your IP address, when the player or video metadata loads. Its embedded player may use cookies or similar storage. <a href="https://policies.google.com/privacy" data-policy="google">Google Privacy Policy</a>.</p>
@@ -366,7 +366,7 @@
         <label id="privacy"
           ><input id="private" type="checkbox" /> Require a private code</label
         ><label id="codeLabel" hidden
-          >Reeve code<input id="pin" autocomplete="off" spellcheck="false"
+          >Reeve code<input id="pin" type="password" autocomplete="off" spellcheck="false"
         /></label>
         <div class="actions">
           <button type="button" id="cancel">Cancel</button

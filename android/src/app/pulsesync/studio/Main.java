@@ -32,6 +32,7 @@ public final class Main extends Activity {
     WifiManager.MulticastLock wifi;
     WebView view;
     WebMessagePort port;
+    AlertDialog inviteDialog;
     android.media.audiofx.Visualizer outputLevels;
     long retryLevels;
     final Runnable releaseLevels = () -> {
@@ -110,7 +111,7 @@ public final class Main extends Activity {
                                                                         : "text/html",
                         "utf-8", getAssets().open(path.substring(1)));
                 } catch (IOException e) {
-                    return null;
+                    return new WebResourceResponse("text/plain", "utf-8", null);
                 }
             }
             @Override
@@ -216,7 +217,7 @@ public final class Main extends Activity {
         for (Map.Entry<String, MediaController> e : controllers.entrySet())
             if (!excluded.contains(e.getKey()) && playing(e.getValue()))
                 play = true;
-        emit(obj("type", "state", "scope", scope, "role", role, "label", name, "code", code, "note",
+        emit(obj("type", "state", "scope", scope, "role", role, "label", name, "privateHost", !code.isEmpty(), "note",
             note, "count", members, "platform", "Android", "systemDark", (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES, "surround",
             obj("channel", speakerChannel, "status", speakerStatus, "rendered",
                 speaker == null ? 0 : speaker.rendered, "late", speaker == null ? 0 : speaker.late),
@@ -265,6 +266,7 @@ public final class Main extends Activity {
         }));
     }
     void leave() {
+        if (inviteDialog != null) inviteDialog.dismiss();
         if (joinedId != null && discovery != null) {
             discovery.rooms.remove(joinedId);
             joinedId = null;
@@ -403,9 +405,24 @@ public final class Main extends Activity {
                 leave();
                 state();
                 break;
-            case "copy":
-                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
-                    .setPrimaryClip(ClipData.newPlainText("Reeve code", code));
+            case "showInvite":
+                if (!role.equals("host") || code.isEmpty() || inviteDialog != null) break;
+                final String invite = code;
+                inviteDialog = new AlertDialog.Builder(this)
+                    .setTitle("Reeve code")
+                    .setMessage(invite.replaceAll(".{4}(?!$)", "$0-"))
+                    .setNegativeButton("Close", null)
+                    .setPositiveButton("Copy code", (dialog, which) -> {
+                        if (!invite.equals(code)) return;
+                        ClipData clip = ClipData.newPlainText("Reeve code", invite);
+                        PersistableBundle extras = new PersistableBundle();
+                        extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                        clip.getDescription().setExtras(extras);
+                        ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);
+                    }).create();
+                inviteDialog.setOnDismissListener(dialog -> inviteDialog = null);
+                inviteDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                inviteDialog.show();
                 break;
             case "host": {
                 if (discovery == null)
@@ -415,7 +432,7 @@ public final class Main extends Activity {
                 byte[] key = priv ? Room.privateKey(pin) : Room.random(16);
                 Room r = bind(key);
                 try {
-                    name = Build.MODEL;
+                    name = "Reeve " + Room.hex(Room.random(3));
                     int port = r.host();
                     discovery.advertise(port, name, priv ? "private" : Room.hex(key));
                     role = "host";

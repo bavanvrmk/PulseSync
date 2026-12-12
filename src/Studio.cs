@@ -82,6 +82,7 @@ sealed class Studio
     SpeakerLink speaker;
     int speakerVersion, toneVersion, speakerChannel = -1;
     string speakerStatus = "Off", toneLabel = "";
+    bool inviteDialogOpen;
     string role = "local", label = "This device", code = "", note = "",
            scope = Guid.NewGuid().ToString();
     int count = 1, sequence;
@@ -107,7 +108,8 @@ sealed class Studio
                 await view.EnsureCoreWebView2Async(env);
                 var core = view.CoreWebView2;
                 core.SetVirtualHostNameToFolderMapping("app.pulsesync.studio", Bootstrap.Assets,
-                                                       CoreWebView2HostResourceAccessKind.DenyCors);
+                                                       CoreWebView2HostResourceAccessKind.Deny);
+                core.PermissionRequested += (a, b) => b.State = CoreWebView2PermissionState.Deny;
                 core.Settings.AreHostObjectsAllowed = false;
                 core.Settings.IsStatusBarEnabled = false;
                 core.NavigationStarting += (a, b) =>
@@ -187,7 +189,7 @@ sealed class Studio
     {
         if (!ready || closed)
             return;
-        Emit(new { type = "state", scope, role, label, code, note, count, platform = "Windows",
+        Emit(new { type = "state", scope, role, label, privateHost = code.Length != 0, note, count, platform = "Windows",
                    permission = true,
                    surround = new { channel = speakerChannel, status = speakerStatus,
                                     late = hostSpeaker == null ? (long?)null : hostSpeaker.Late,
@@ -465,7 +467,7 @@ sealed class Studio
             cinema = new VlcSurround(speakerHub, win);
             r.SpeakerStream += speakerHub.Serve;
             r.Host("127.0.0.1");
-            label = Environment.MachineName;
+            label = "Reeve " + Discovery.KeyText(Wire.Random(3));
             discovery.Advertise(r.Port, label, priv ? "private" : Discovery.KeyText(key));
             role = "host";
             try
@@ -671,9 +673,25 @@ sealed class Studio
                 State();
             }
             break;
-        case "copy":
-            if (code != "")
-                Clipboard.SetText(code);
+        case "showInvite":
+            if (role != "host" || code.Length == 0 || inviteDialogOpen)
+                break;
+            inviteDialogOpen = true;
+            try
+            {
+                var invite = code;
+                var grouped = Regex.Replace(invite, ".{4}(?!$)", "$0-");
+                if (MessageBox.Show(win, grouped + "\n\nCopy this private code to the clipboard?",
+                                    "Reeve code", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                                    MessageBoxResult.No) == MessageBoxResult.Yes && code == invite)
+                {
+                    var clip = new DataObject();
+                    clip.SetText(invite);
+                    clip.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(new byte[4]));
+                    Clipboard.SetDataObject(clip, true);
+                }
+            }
+            finally { inviteDialogOpen = false; }
             break;
         }
     }

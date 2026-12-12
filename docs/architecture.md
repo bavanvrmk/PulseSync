@@ -16,7 +16,7 @@ The shells serve bundled content from a virtual HTTPS origin. The Windows shell 
 
 A scanner broadcasts a UDP query on port 45816 about every 2.5 seconds. Hosts reply with a reeve ID, display name, TCP port and access information. The scanner connects to the sender's address. A listing expires after approximately 8.5 seconds without a reply.
 
-A public reeve advertises its key to reachable LAN participants. A private reeve advertises its name and private status. Both participants derive the private key locally from the code shown on the host. Hosting again creates a fresh key.
+A public reeve advertises its key to reachable LAN participants. A private reeve advertises its name and private status. Both participants derive the private key locally from the code shown on the host. Hosting again creates a fresh key. Each host also creates a fresh display name. The host keeps the invite code in native memory and sends only a privacy flag to the WebView. Showing and copying the host code require a native dialog.
 
 The TCP handshake exchanges fresh nonces. Each subsequent frame carries an HMAC-SHA256 tag covering the connection context, direction, sequence number and payload. This authenticates ordered messages. Payloads, including video IDs, remain visible to someone able to observe network traffic.
 

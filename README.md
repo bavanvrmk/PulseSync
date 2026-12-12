@@ -22,7 +22,7 @@ Playback on Windows shows the peak of the default multimedia output, including o
 ## Play together
 
 1. Connect the devices to the same LAN. Choose **Create a reeve** on either platform. Public is the default. Select **Require a private code** to restrict entry.
-2. On each other device, open **Reeves** and tap **Join reeve** beside the host. For a private reeve, enter the code displayed on the host. **Copy code** copies it without the grouping marks.
+2. On each other device, open **Reeves** and tap **Join reeve** beside the host. For a private reeve, choose **Show reeve code** on the host. Enter the displayed code on the joining device, or use the host dialog to copy it without grouping marks.
 3. Start media in each player so the operating system can discover it. Select the sources to control on each device. The single **Play all / Pause all** button sends a scheduled command to selected sources throughout the reeve.
 4. Choose **Leave reeve** to disconnect. Closing the host ends the reeve.
 

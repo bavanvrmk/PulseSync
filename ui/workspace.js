@@ -196,7 +196,7 @@ class Workspace {
     const devices = [this.deviceConfig(), ...this.members.values()];
     return {
       name,
-      private: state.role === "host" ? !!state.code : this.settings.private,
+      private: state.role === "host" ? !!state.privateHost : this.settings.private,
       buffer: $("cinemaDelay").value,
       devices,
       owner: this.id,
@@ -224,7 +224,7 @@ class Workspace {
     }
     $("presetFeedback").textContent =
       "Layout applied. Connect any inactive speakers in Surround." +
-      (state.role === "host" && !!state.code !== p.private
+      (state.role === "host" && !!state.privateHost !== p.private
         ? " This reeve keeps its current access setting."
         : "");
   }
